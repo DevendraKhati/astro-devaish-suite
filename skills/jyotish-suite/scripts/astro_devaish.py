@@ -13,9 +13,13 @@ import jyotish
 import numerology
 
 
-def run_master(person, at_date=None, transit_years=4, gender="male"):
+def run_master(person, at_date=None, transit_years=4, gender="male", mobile=None):
     if at_date is None:
         at_date = datetime.now().date().isoformat()
+    if "gender" not in person and gender:
+        person["gender"] = gender
+    effective_gender = person.get("gender", gender or "male")
+    effective_mobile = mobile or person.get("mobile")
     chart_data = jyotish.chart(person)
     dasha_now = jyotish.dasha_at(person, at_date)
     transit_data = jyotish.transit(person, datetime.strptime(at_date, "%Y-%m-%d"), transit_years)
@@ -26,8 +30,9 @@ def run_master(person, at_date=None, transit_years=4, gender="male"):
         dob=person["dob"],
         tob=person.get("tob"),
         sunrise=local_sr,
-        gender=gender,
+        gender=effective_gender,
         chart_data=chart_data,
+        mobile=effective_mobile,
     )
 
     return {
@@ -52,6 +57,7 @@ def main():
     ap.add_argument("--tz", type=float, default=5.5, help="UTC offset hours (default 5.5 IST)")
     ap.add_argument("--place", default="India", help="Birth place name")
     ap.add_argument("--gender", default="male", help="male or female")
+    ap.add_argument("--mobile", default=None, help="Optional 10-digit mobile number for Vedic Mobile Numerology Audit")
     ap.add_argument("--at", default=datetime.now().date().isoformat(), help="Target date YYYY-MM-DD for active Dasha/Transits")
     ap.add_argument("--years", type=float, default=4.0, help="Transit forecast years")
     ap.add_argument("--out", default=None, help="Optional output JSON file path")
@@ -69,13 +75,15 @@ def main():
             "lon": a.lon,
             "tz": a.tz,
             "place": a.place,
+            "gender": a.gender,
+            "mobile": a.mobile,
             "birth_time_accuracy": "exact",
         }
     else:
         ap.error("Provide either --input person.json or --dob YYYY-MM-DD")
         return
 
-    res = run_master(person, at_date=a.at, transit_years=a.years, gender=a.gender)
+    res = run_master(person, at_date=a.at, transit_years=a.years, gender=a.gender, mobile=a.mobile)
     formatted = json.dumps(res, indent=2, default=str, ensure_ascii=False)
     if a.out:
         with open(a.out, "w") as f:
@@ -86,3 +94,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

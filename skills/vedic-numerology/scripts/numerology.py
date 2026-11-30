@@ -584,11 +584,73 @@ def parse_hhmm(s):
     return int(parts[0]) * 60 + int(parts[1])
 
 
+HONORIFIC_TITLES = {
+    "dr", "dr.", "er", "er.", "ca", "ca.", "mr", "mr.", "mrs", "mrs.", "ms", "ms.",
+    "miss", "prof", "prof.", "kumari", "km", "km.", "shri", "sri", "smt", "smt.",
+    "chiranjiwi", "chiranjivi", "master", "baby", "sardar", "pandit", "pt", "pt.",
+    "acharya", "swami", "col", "col.", "maj", "maj.", "capt", "capt.", "adv", "adv.",
+}
+
+
+def strip_honorific_title(full_name):
+    """Separate optional honorific prefix (Dr, Kumari, Shri, Chiranjiwi, etc.) from the given name."""
+    raw_words = [w for w in (full_name or "").strip().split() if any(c.isalpha() for c in w)]
+    if not raw_words:
+        return None, [], ""
+    titles = []
+    idx = 0
+    while idx < len(raw_words) - 1 and raw_words[idx].lower().rstrip(".") in HONORIFIC_TITLES:
+        titles.append(raw_words[idx])
+        idx += 1
+    clean_words = raw_words[idx:]
+    title_str = " ".join(titles) if titles else None
+    return title_str, clean_words, " ".join(raw_words)
+
+
+def _is_true_sanskrit_conjunct(c1, c2):
+    """
+    Determine whether two consecutive Roman consonant tokens (c1 followed by c2 before a vowel)
+    form a true vowelless Sanskrit/Hindi onset conjunct (संयुक्ताक्षर — e.g. 'nd' in Satinder, 'ndr' in Devendra,
+    'pr' in Preet, 'st' in Stuti) versus a morpheme/syllable boundary where Indian Roman spelling omits
+    the inherent 'a' schwa vowel (e.g. 'r'+'b' in Gur-bani = गुरबानी, 'r'+'n' in Gur-naad = गुरनाद,
+    'l'+'d' in Kul-deep = कुलदीप, 'r'+'p' in Har-preet = हरप्रीत).
+    """
+    c1, c2 = c1.lower(), c2.lower()
+    # 1. Geminate / doubled consonant (e.g. tt, dd, kk, ll, mm, nn, ss)
+    if c1 == c2:
+        return True
+    # 2. Nasal (n, m) before a stop/affricate forms an anusvara/half-nasal conjunct (val=0 anyway)
+    if c1 in ("n", "m", "ny") and c2 in (
+        "k", "kh", "g", "gh", "ch", "chh", "j", "jh",
+        "t", "th", "d", "dh", "p", "ph", "f", "b", "bh",
+        "s", "sh", "tr", "dr",
+    ):
+        return True
+    # 3. Consonant + semivowel ('y', 'v', 'w') onset cluster (e.g. vy, ty, dhy, sv, dv, tv, shv)
+    if c2 in ("y", "v", "w"):
+        return True
+    # 4. Stop / Fricative + 'r' or 'l' onset cluster (e.g. pr, kr, tr, dr, br, bhr, gr, shr, sr, kl, pl, shl)
+    if c2 in ("r", "l") and c1 in (
+        "k", "kh", "g", "gh", "t", "th", "d", "dh",
+        "p", "ph", "f", "b", "bh", "s", "sh", "v", "m",
+    ):
+        return True
+    # 5. Sibilant ('s', 'sh') + stop/nasal onset cluster (e.g. st, sth, sk, sp, sph, sn, sm)
+    if c1 in ("s", "sh") and c2 in ("k", "kh", "t", "th", "p", "ph", "n", "m", "v", "w", "r", "l"):
+        return True
+    # Otherwise (e.g. 'r' before 'b', 'n', 'm', 'j', 'k', 'g', 'p', 'd' in Gurbani, Gurnaad, Harpreet,
+    # or 'l' before 'd', 'p', 'v' in Kuldeep, Baldev), c1 closes a syllable and carries an inherent 'a' vowel in Hindi!
+    return False
+
+
 def compute_katapayadi_and_svara(name):
-    """Compute classical Katapayadi Sankhya and Svara/Avakahada phonetics for the first name."""
+    """Compute classical Katapayadi Sankhya and Svara/Avakahada phonetics for the true given first name."""
     if not name or not name.strip():
         return None
-    first_word = name.strip().split()[0]
+    title_prefix, clean_words, _ = strip_honorific_title(name)
+    if not clean_words:
+        return None
+    first_word = clean_words[0]
     w_low = first_word.lower()
 
     # Check if Devanagari characters are present
@@ -596,7 +658,7 @@ def compute_katapayadi_and_svara(name):
     if dev_digits:
         digits = dev_digits
     else:
-        # Parse Roman phonetic syllables (conjunct rule: if consecutive consonants without vowel, take last consonant before vowel)
+        # Parse Roman phonetic syllables with Indian schwa-retention awareness
         i = 0
         raw_consonants = []
         vowels_rom = set("aeiouy")
@@ -618,8 +680,17 @@ def compute_katapayadi_and_svara(name):
                     break
             if not matched:
                 i += 1
-        # Apply "मिश्रिते तु परो हल् स्यात्" (in conjuncts, only the consonant attached to a vowel counts)
-        digits = [val for idx, (_, val, has_v) in enumerate(raw_consonants) if has_v or idx == len(raw_consonants) - 1]
+        # Apply "मिश्रिते तु परो हल् स्यात्" with Indian schwa-boundary detection:
+        # A consonant without an explicit Roman vowel after it is only dropped if it forms a true
+        # Sanskrit/Hindi onset conjunct with the following consonant.
+        digits = []
+        for idx, (tok, val, has_v) in enumerate(raw_consonants):
+            if has_v or idx == len(raw_consonants) - 1:
+                digits.append(val)
+            else:
+                next_tok = raw_consonants[idx + 1][0]
+                if not _is_true_sanskrit_conjunct(tok, next_tok):
+                    digits.append(val)
         if not digits and raw_consonants:
             digits = [raw_consonants[0][1]]
 
@@ -661,6 +732,7 @@ def compute_katapayadi_and_svara(name):
 
     return {
         "first_name": first_word,
+        "stripped_honorific_title": title_prefix,
         "katapayadi_consonant_digits_ltr": digits,
         "katapayadi_reversed_number_rtl": katapayadi_number,
         "katapayadi_anka": mod9,
@@ -675,11 +747,11 @@ def compute_katapayadi_and_svara(name):
 
 
 def evaluate_name_audit(full_name, friendly_set, anti_set):
-    """Audit First Name vs Full Name with Chaldean 10-52 compound meanings."""
+    """Audit First Name vs Full Name (and Titled Name if an honorific like Dr./Kumari is present) with Chaldean 10-52 compound meanings."""
     if not full_name or not full_name.strip():
         return None
-    words = [w for w in full_name.strip().split() if any(c.isalpha() for c in w)]
-    if not words:
+    title_prefix, clean_words, raw_full_str = strip_honorific_title(full_name)
+    if not clean_words:
         return None
 
     def analyze_segment(label, text):
@@ -729,8 +801,15 @@ def evaluate_name_audit(full_name, friendly_set, anti_set):
             "alignment_with_birth_numbers": alignment,
         }
 
-    first_audit = analyze_segment("First Name (प्रथम नाम — दैनिक पुकार व व्यक्तिगत ऊर्जा)", words[0])
-    full_audit = analyze_segment("Full Name (पूर्ण नाम — आधिकारिक पहचान व भाग्य हस्ताक्षर)", " ".join(words))
+    given_first = clean_words[0]
+    clean_full = " ".join(clean_words)
+    first_audit = analyze_segment("First Name (प्रथम नाम — दैनिक पुकार व व्यक्तिगत ऊर्जा)", given_first)
+    full_audit = analyze_segment("Full Name (पूर्ण नाम — आधिकारिक पहचान व भाग्य हस्ताक्षर)", clean_full)
+    titled_audit = (
+        analyze_segment("Titled Name (उपाधि सहित पूर्ण नाम — प्रोफेशनल ब्रांड व हस्ताक्षर)", raw_full_str)
+        if title_prefix
+        else None
+    )
 
     # Comparison & actionable advice
     first_ok = first_audit["reduced_number"] in friendly_set and first_audit["compound_status"] != "Caution"
@@ -738,30 +817,37 @@ def evaluate_name_audit(full_name, friendly_set, anti_set):
 
     if first_ok and full_ok:
         verdict_hi = (
-            f"प्रथम नाम ({first_audit['compound_number']}/{first_audit['reduced_number']}) और पूर्ण नाम "
-            f"({full_audit['compound_number']}/{full_audit['reduced_number']}) दोनों आपके मूलांक-भाग्यांक के अनुकूल हैं। नाम बदलने की कोई आवश्यकता नहीं है।"
+            f"प्रथम नाम '{given_first}' ({first_audit['compound_number']}/{first_audit['reduced_number']}) और पूर्ण नाम "
+            f"'{clean_full}' ({full_audit['compound_number']}/{full_audit['reduced_number']}) दोनों आपके मूलांक-भाग्यांक के अनुकूल हैं। नाम बदलने की कोई आवश्यकता नहीं है।"
         )
     elif first_ok and not full_ok:
         verdict_hi = (
-            f"आपका प्रथम नाम '{words[0]}' ({first_audit['compound_number']}/{first_audit['reduced_number']}) शुभ व अनुकूल है, "
-            f"जबकि पूर्ण नाम ({full_audit['compound_number']}/{full_audit['reduced_number']}) थोड़ा भारी/संघर्षपूर्ण है। "
-            f"दैनिक व्यवहार और परिचय में प्रथम नाम '{words[0]}' का अधिक प्रयोग करें; आधिकारिक दस्तावेजों में नाम बदलने की आवश्यकता नहीं है।"
+            f"आपका प्रथम नाम '{given_first}' ({first_audit['compound_number']}/{first_audit['reduced_number']}) शुभ व अनुकूल है, "
+            f"जबकि पूर्ण नाम '{clean_full}' ({full_audit['compound_number']}/{full_audit['reduced_number']}) थोड़ा भारी/संघर्षपूर्ण है। "
+            f"दैनिक व्यवहार और परिचय में प्रथम नाम '{given_first}' का अधिक प्रयोग करें; आधिकारिक दस्तावेजों में नाम बदलने की आवश्यकता नहीं है।"
         )
     elif not first_ok and full_ok:
         verdict_hi = (
-            f"आपका पूर्ण नाम ({full_audit['compound_number']}/{full_audit['reduced_number']}) आपके भाग्यांक के साथ उत्तम सामंजस्य में है। "
-            f"महत्वपूर्ण कार्यों, हस्ताक्षर और प्रोफाइल में हमेशा अपना पूर्ण नाम ('{' '.join(words)}') ही लिखें।"
+            f"आपका पूर्ण नाम '{clean_full}' ({full_audit['compound_number']}/{full_audit['reduced_number']}) आपके भाग्यांक के साथ उत्तम सामंजस्य में है। "
+            f"महत्वपूर्ण कार्यों, हस्ताक्षर और प्रोफाइल में हमेशा अपना पूर्ण नाम ('{clean_full}') ही लिखें।"
         )
     else:
         best_targets = sorted(list(friendly_set))
         verdict_hi = (
-            f"प्रथम नाम ({first_audit['compound_number']}/{first_audit['reduced_number']}) और पूर्ण नाम "
-            f"({full_audit['compound_number']}/{full_audit['reduced_number']}) में कर्म-संघर्ष की अधिकता है। "
+            f"प्रथम नाम '{given_first}' ({first_audit['compound_number']}/{first_audit['reduced_number']}) और पूर्ण नाम "
+            f"'{clean_full}' ({full_audit['compound_number']}/{full_audit['reduced_number']}) में कर्म-संघर्ष की अधिकता है। "
             f"बिना सरकारी दस्तावेज बदले, अपने हस्ताक्षर या ब्रांड/प्रोफाइल को मित्र अंकों ({', '.join(map(str, best_targets))}; "
             f"विशेषकर यौगिक 15, 17, 19, 21, 23, 24, 27, 32, 37) के अनुरूप संरेखित करना सहायक रहेगा।"
         )
 
-    return {
+    if titled_audit:
+        verdict_hi += (
+            f" उपाधि सहित नाम ('{raw_full_str}') का यौगिक अंक {titled_audit['compound_number']} → मूलांक {titled_audit['reduced_number']} "
+            f"({titled_audit['ruler_hi']} — {titled_audit['alignment_with_birth_numbers']}) बनता है।"
+        )
+
+    res = {
+        "stripped_honorific_title": title_prefix,
         "first_name_audit": first_audit,
         "full_name_audit": full_audit,
         "verdict_hi": verdict_hi,
@@ -771,33 +857,54 @@ def evaluate_name_audit(full_name, friendly_set, anti_set):
             if reduce_chain(c)[-1] in friendly_set
         ],
     }
+    if titled_audit:
+        res["titled_full_name_audit"] = titled_audit
+    return res
+
+
+def _add_calendar_years_date(d, years):
+    """Add exact integer calendar years to a date, handling Feb 29 leap birthdays cleanly."""
+    target_year = d.year + int(years)
+    try:
+        return d.replace(year=target_year)
+    except ValueError:
+        # Feb 29 -> Feb 28 in non-leap year
+        return d.replace(year=target_year, month=2, day=28)
 
 
 def compute_vedic_45yr_dasha(dob_date, mulank, target_date=None):
-    """Compute the 45-year Vedic Numerology Mahadasha & Antardasha cycle + Weekday-linked Annual Dasha."""
+    """Compute the 45-year Vedic Numerology Mahadasha & Antardasha cycle + Weekday-linked Annual Dasha with exact birthday alignment."""
     if target_date is None:
         target_date = date.today()
 
-    # 1. 45-Year Mahadasha & Antardasha Tree (covering 95 years from birth)
+    # 1. 45-Year Mahadasha & Antardasha Tree (covering 90 years from birth with exact calendar birthday boundaries)
     cur_date = dob_date
+    cum_years = 0
     mahadashas = []
     active_maha = None
     active_antar = None
 
-    for cycle in range(1, 3):  # Two 45-year cycles = 90 years + 1 extra
+    for cycle in range(1, 3):  # Two 45-year cycles = 90 years
         for step in range(9):
             m_num = ((mulank - 1 + step) % 9) + 1
             duration_years = m_num  # Planet N runs for N years! Total = 1+2+..+9 = 45 years
-            duration_days = duration_years * 365.2425
-            m_end = cur_date + timedelta(days=duration_days)
+            next_cum_years = cum_years + duration_years
+            m_end = _add_calendar_years_date(dob_date, next_cum_years)
+            total_maha_days = (m_end - cur_date).days
 
-            # Antardashas inside Mahadasha m_num: sub-lord a_num runs for (m_num * a_num / 45) years
+            # Antardashas inside Mahadasha m_num: sub-lord a_num runs for (m_num * a_num / 45) of the Mahadasha span
             a_cur = cur_date
+            cum_weight = 0
             antardashas = []
             for a_step in range(9):
                 a_num = ((m_num - 1 + a_step) % 9) + 1
-                a_days = duration_days * (a_num / 45.0)
-                a_end = a_cur + timedelta(days=a_days)
+                cum_weight += a_num
+                if a_step == 8:
+                    a_end = m_end
+                else:
+                    offset_days = int(round(total_maha_days * (cum_weight / 45.0)))
+                    a_end = cur_date + timedelta(days=offset_days)
+                a_days = (a_end - a_cur).days
                 antar_entry = {
                     "antar_number": a_num,
                     "antar_ruler": RULER[a_num],
@@ -819,14 +926,16 @@ def compute_vedic_45yr_dasha(dob_date, mulank, target_date=None):
                 "duration_years": duration_years,
                 "start": cur_date.isoformat(),
                 "end": m_end.isoformat(),
-                "age_start": round((cur_date - dob_date).days / 365.2425, 1),
-                "age_end": round((m_end - dob_date).days / 365.2425, 1),
+                "age_start": cum_years,
+                "age_end": next_cum_years,
                 "antardashas": antardashas,
             }
             mahadashas.append(maha_entry)
             if cur_date <= target_date < m_end:
                 active_maha = maha_entry
             cur_date = m_end
+            cum_years = next_cum_years
+
 
     # 2. Weekday-Linked Vedic Annual Dasha (Varsha Dasha / Pratyantardasha) for current_year - 1 .. current_year + 5
     # Python weekday(): Monday=0 .. Sunday=6
@@ -1211,10 +1320,177 @@ def cross_verify_with_chart(mulank, bhagyank, chart_data):
     }
 
 
+MOBILE_FRICTION_PAIRS = {
+    "18": "सूर्य-शनि संघर्ष (पिता/बॉस/सरकारी विभाग से मतभेद व रक्तचाप/अधिकार संघर्ष)",
+    "81": "शनि-सूर्य संघर्ष (उच्चाधिकारियों से टकराव, कानूनी/सरकारी अड़चन व कठोर परिश्रम)",
+    "28": "चंद्र-शनि विष-योग (मानसिक तनाव, कार्य में विलंब व स्वास्थ्य/संबंधों में भारीपन)",
+    "82": "शनि-चंद्र विष-योग (अकारण चिंता, भावनात्मक थकान व नकदी प्रवाह में रुकावट)",
+    "48": "राहु-शनि शापित युति (अचानक कानूनी/वित्तीय उलझन, दीर्घकालीन संघर्ष व उधार फँसना)",
+    "84": "शनि-राहु संघर्ष (रोग/ऋण/कोर्ट-कचहरी की लंबी प्रक्रिया व अनावश्यक बाधाएं)",
+    "24": "चंद्र-राहु ग्रहण दोष (अति-चिंतन, अनिद्रा, भ्रम व निर्णय में अस्थिरता)",
+    "42": "राहु-चंद्र ग्रहण दोष (मन में बेचैनी, गुप्त शत्रु व भावनात्मक उतार-चढ़ाव)",
+    "63": "शुक्र-गुरु वैचारिक द्वंद्व (जीवनसाथी/साझेदार से वैचारिक मतभेद व सिद्धांत बनाम व्यवहार का टकराव)",
+    "36": "गुरु-शुक्र वैचारिक द्वंद्व (स्वाभिमान के कारण संबंधों में दूरी व पारिवारिक खिंचाव)",
+    "68": "शुक्र-शनि अवरोध (दांपत्य/कमर-पैर/किडनी संबंधी कष्ट व सुख में देरी)",
+    "86": "शनि-शुक्र अवरोध (संबंधों में ठंडापन व विलासिता/वाहन पर अनचाहा खर्च)",
+    "78": "केतु-शनि वैराग्य/बाधा (अकेलापन, जोड़ों का दर्द व कार्यों में अचानक रुकावट)",
+    "87": "शनि-केतु अवरोध (पेशेवर जीवन में बार-बार दिशा परिवर्तन व गुप्त तनाव)",
+    "14": "सूर्य-राहु ग्रहण (प्रतिष्ठा पर अचानक आक्षेप व सरकारी/कानूनी सतर्कता आवश्यक)",
+    "41": "राहु-सूर्य उतार-चढ़ाव (अचानक लाभ के बाद विवाद या ऋण का दबाव)",
+    "27": "चंद्र-केतु विरक्ति (भावनात्मक अलगाव व मन में अज्ञात भय)",
+    "72": "केतु-चंद्र अंतर्मुखता (अति-संवेदनशीलता व मूड स्विंग्स)",
+}
+
+MOBILE_AUSPICIOUS_PAIRS = {
+    "19": "सूर्य-मंगल राजयोग (प्रचंड नेतृत्व, प्रशासनिक विजय, साहस व उच्च पद)",
+    "91": "मंगल-सूर्य विजय योग (निर्भीक निर्णय क्षमता, सरकारी/भूमि कार्यों में सफलता)",
+    "13": "सूर्य-गुरु राजयोग (सम्मान, ज्ञान, सलाहकार/चिकित्सा/प्रशासन में उच्च प्रतिष्ठा)",
+    "31": "गुरु-सूर्य धर्म-तेज योग (समाज में आदर, वरिष्ठों का सहयोग व स्थायी उन्नति)",
+    "15": "सूर्य-बुध बुधादित्य योग (तीव्र बुद्धि, व्यापारिक कौशल व संवाद से लाभ)",
+    "51": "बुध-सूर्य वाणिज्य योग (तेज नकदी प्रवाह, प्रबंधन व स्वतंत्र व्यवसाय में उन्नति)",
+    "35": "गुरु-बुध ज्ञान-व्यापार योग (शिक्षा, बैंकिंग, कंसल्टेंसी व धन प्रबंधन में श्रेष्ठ)",
+    "53": "बुध-गुरु समृद्धि योग (संतुलित निर्णय, लेखन/सलाह व आर्थिक स्थिरता)",
+    "56": "बुध-शुक्र लक्ष्मी-व्यापार योग (आकर्षण, ब्रांडिंग, मीडिया/चिकित्सा/लग्ज़री से धन लाभ)",
+    "65": "शुक्र-बुध वैभव योग (सुख-सुविधा, मधुर वाणी व व्यापारिक विस्तार)",
+    "39": "गुरु-मंगल धर्म-कर्म योग (ऊर्जावान नेतृत्व, भूमि/प्रशासन व नैतिक विजय)",
+    "93": "मंगल-गुरु पराक्रम योग (साहसिक कार्य, न्याय व संपत्ति में वृद्धि)",
+    "59": "बुध-मंगल तकनीकी/व्यापारिक गति (त्वरित निर्णय, सर्जरी/इंजीनियरिंग/ट्रेडिंग में सफलता)",
+    "95": "मंगल-बुध कार्य-सिद्धि योग (प्रतिस्पर्धा में विजय व त्वरित क्रियान्वयन)",
+    "23": "चंद्र-गुरु गजकेसरी योग (शांत चित्त, लोक-सम्मान व पारिवारिक सुख)",
+    "32": "गुरु-चंद्र शुभ योग (सौम्य व्यक्तित्व, विश्वास व स्थायी ग्राहक/संबंध)",
+    "69": "शुक्र-मंगल आकर्षण योग (कला, सौंदर्य, रियल एस्टेट व उत्साहपूर्ण जीवनशैली)",
+    "96": "मंगल-शुक्र वैभव-उत्साह योग (भौतिक सुख-साधन व सामाजिक लोकप्रियता)",
+}
+
+
+def evaluate_mobile_number(mobile_str, mulank, bhagyank, friendly_set, anti_set):
+    """
+    Comprehensive Vedic Anka-Jyotish Mobile Number Audit:
+    - Extracts core 10-digit mobile number (stripping +91 / country code)
+    - Computes compound sum, single-digit root, and last-4-digits vibration
+    - Detects digit frequency overloads (3x..7x+ repetitions) and zero pitfalls
+    - Scans adjacent 2-digit pairs for classical friction pairs (18/81, 28/82, 48/84, etc.) and auspicious pairs
+    - Recommends harmonious mobile totals & remedies aligned with Mulank and Bhagyank
+    """
+    if not mobile_str or not str(mobile_str).strip():
+        return None
+    raw_digits = [ch for ch in str(mobile_str) if ch.isdigit()]
+    if not raw_digits:
+        return None
+    # Strip leading country code 91 or 0 if more than 10 digits
+    if len(raw_digits) == 12 and raw_digits[0] == "9" and raw_digits[1] == "1":
+        core_digits = raw_digits[2:]
+    elif len(raw_digits) == 11 and raw_digits[0] == "0":
+        core_digits = raw_digits[1:]
+    else:
+        core_digits = raw_digits[-10:] if len(raw_digits) > 10 else raw_digits
+
+    core_str = "".join(core_digits)
+    ints = [int(x) for x in core_digits]
+    total_compound = sum(ints)
+    red = reduce_keep_master(total_compound)
+    root_num = red["final"]
+
+    last4_str = core_str[-4:]
+    last4_sum = sum(int(x) for x in last4_str)
+    last4_root = reduce_chain(last4_sum)[-1] if last4_sum > 0 else 0
+
+    # Frequency analysis
+    counts = {d: ints.count(d) for d in range(10)}
+    over_repeated = []
+    for d, cnt in sorted(counts.items(), key=lambda x: (-x[1], x[0])):
+        if cnt >= 3:
+            ruler_label = "शून्य/आकाश (Zero Amplifier)" if d == 0 else f"{RULER_HI[d]} ({RULER[d]})"
+            if d == 8:
+                warn_hi = f"अंक 8 ({ruler_label}) {cnt} बार आया है — अत्यधिक शनि प्रभाव से हर कार्य में कड़ा संघर्ष, देरी, रक्तचाप/जोड़ों में तनाव व कानूनी/सरकारी अड़चनें बढ़ती हैं।"
+            elif d == 4:
+                warn_hi = f"अंक 4 ({ruler_label}) {cnt} बार आया है — राहु की अधिकता से अचानक उतार-चढ़ाव, भ्रम व अनावश्यक विवाद उत्पन्न होते हैं।"
+            elif d == 0:
+                warn_hi = f"शून्य (0) {cnt} बार आया है — यह पास वाले अंक के संघर्ष को कई गुना बढ़ाता है और मेहनत का फल रुक-रुक कर देता है।"
+            elif d in (1, 3, 5, 6, 9):
+                warn_hi = f"अंक {d} ({ruler_label}) {cnt} बार आया है — इस ग्रह की ऊर्जा का अतिरेक (Over-amplification) है; संतुलन बनाए रखें।"
+            else:
+                warn_hi = f"अंक {d} ({ruler_label}) {cnt} बार दोहराया गया है — मानसिक/भावनात्मक संवेदनशीलता अधिक रहेगी।"
+            over_repeated.append({
+                "digit": d,
+                "count": cnt,
+                "ruler": "Zero" if d == 0 else RULER[d],
+                "ruler_hi": ruler_label,
+                "effect_hi": warn_hi,
+            })
+
+    # Adjacent pair scan (including pair across 0, e.g. 8-0-8 acts as amplified 88)
+    friction_found = []
+    auspicious_found = []
+    seen_f = set()
+    seen_a = set()
+    for idx in range(len(core_str) - 1):
+        pair = core_str[idx:idx + 2]
+        if pair in MOBILE_FRICTION_PAIRS and pair not in seen_f:
+            seen_f.add(pair)
+            friction_found.append({"pair": pair, "meaning_hi": MOBILE_FRICTION_PAIRS[pair]})
+        if pair in MOBILE_AUSPICIOUS_PAIRS and pair not in seen_a:
+            seen_a.add(pair)
+            auspicious_found.append({"pair": pair, "meaning_hi": MOBILE_AUSPICIOUS_PAIRS[pair]})
+
+    # Alignment with native's Mulank & Bhagyank
+    if root_num in friendly_set and not friction_found and not any(x["digit"] in (4, 8, 0) and x["count"] >= 3 for x in over_repeated):
+        status = "Highly Auspicious (अति शुभ व भाग्योदयकारी)"
+    elif root_num in anti_set or any(x["digit"] in (8, 4) and x["count"] >= 4 for x in over_repeated) or len(friction_found) >= 2:
+        status = "Challenging / High Friction (संघर्षपूर्ण — परिवर्तन अथवा सहायक नंबर की सलाह)"
+    else:
+        status = "Mixed / Moderate (मिश्रित प्रभाव — आंशिक संशोधन उपयोगी)"
+
+    best_targets = sorted(list(friendly_set)) if friendly_set else [1, 3, 5, 6]
+    rec_compounds = [c for c in (19, 23, 24, 32, 33, 37, 41, 42, 45, 46, 50, 51) if reduce_chain(c)[-1] in best_targets]
+
+    verdict_parts = [
+        f"मोबाइल नंबर **{core_str}** का कुल योग **{total_compound} → मूलांक {root_num} ({RULER_HI[root_num]})** है तथा अंतिम 4 अंकों ({last4_str}) का योग **{last4_sum} → {last4_root}** है।"
+    ]
+    if root_num in friendly_set:
+        verdict_parts.append(f"कुल मूलांक {root_num} आपके मूलांक ({mulank}) व भाग्यांक ({bhagyank}) का मित्र अंक है।")
+    elif root_num in anti_set:
+        verdict_parts.append(f"कुल मूलांक {root_num} ({RULER_HI[root_num]}) आपके जन्म-अंकों ({mulank}/{bhagyank}) के साथ विरोधी/संघर्षपूर्ण समीकरण बनाता है।")
+    if over_repeated:
+        verdict_parts.append("आवृत्ति विश्लेषण: " + " ".join(x["effect_hi"] for x in over_repeated))
+    if friction_found:
+        f_list = ", ".join(f"{x['pair']} ({x['meaning_hi']})" for x in friction_found)
+        verdict_parts.append(f"संघर्षकारी अंक-युग्म (Friction Pairs): {f_list}।")
+    if auspicious_found:
+        a_list = ", ".join(f"{x['pair']} ({x['meaning_hi']})" for x in auspicious_found)
+        verdict_parts.append(f"शुभ अंक-युग्म: {a_list}।")
+    verdict_parts.append(
+        f"सुझाव: आधिकारिक व व्यावसायिक कार्यों (WhatsApp/Business/Banking) के लिए ऐसा मोबाइल नंबर रखें जिसका कुल योग मित्र अंकों "
+        f"**{', '.join(map(str, best_targets))}** (विशेषकर यौगिक **{', '.join(map(str, rec_compounds[:6]))}**) पर आए तथा जिसमें 8, 4 और 0 की अधिकता या 18/81, 28/82, 48/84 युग्म न हों।"
+    )
+
+    return {
+        "input_mobile": str(mobile_str),
+        "core_10_digits": core_str,
+        "total_compound": total_compound,
+        "reduced_root_number": root_num,
+        "reduction_chain": red["chain"],
+        "ruler": RULER[root_num],
+        "ruler_hi": RULER_HI[root_num],
+        "last_4_digits": last4_str,
+        "last_4_compound": last4_sum,
+        "last_4_root": last4_root,
+        "digit_frequencies": {str(k): v for k, v in counts.items() if v > 0},
+        "over_repeated_digits": over_repeated,
+        "zero_count": counts[0],
+        "friction_pairs_detected": friction_found,
+        "auspicious_pairs_detected": auspicious_found,
+        "compatibility_status": status,
+        "recommended_root_numbers": best_targets,
+        "recommended_total_compounds": rec_compounds,
+        "verdict_hi": " ".join(verdict_parts),
+    }
+
+
 # ---------------------------------------------------------------------------
-# MAIN RUNNER (BACKWARD-COMPATIBLE + ALL 12 VEDIC UPGRADES)
+# MAIN RUNNER (BACKWARD-COMPATIBLE + ALL 12 VEDIC UPGRADES + MOBILE AUDIT)
 # ---------------------------------------------------------------------------
-def run(name="", dob="", tob=None, sunrise="06:00", gender="male", chart_data=None):
+def run(name="", dob="", tob=None, sunrise="06:00", gender="male", chart_data=None, mobile=None):
     out = {}
     parts = dob.strip().split("-")
     y = int(parts[0]) if len(parts) == 3 else None
@@ -1364,6 +1640,19 @@ def run(name="", dob="", tob=None, sunrise="06:00", gender="male", chart_data=No
     active_annual_num = None
     if civil_date is not None:
         vedic_dasha = compute_vedic_45yr_dasha(civil_date, civil_mulank)
+        if pre_sunrise and savana_mulank != civil_mulank:
+            savana_dasha = compute_vedic_45yr_dasha(civil_date, savana_mulank)
+            vedic_dasha["savana_sunrise_alternative_dasha"] = {
+                "savana_mulank": savana_mulank,
+                "savana_ruler": RULER[savana_mulank],
+                "active_mahadasha": savana_dasha.get("active_mahadasha"),
+                "active_antardasha": savana_dasha.get("active_antardasha"),
+                "note_hi": (
+                    f"सूर्योदय-पूर्व जन्म के कारण सावन मूलांक {savana_mulank} ({RULER_HI[savana_mulank]}) से गणना करने पर वर्तमान में "
+                    f"अंक {(savana_dasha.get('active_mahadasha') or {}).get('maha_number')} ({(savana_dasha.get('active_mahadasha') or {}).get('maha_ruler_hi')}) "
+                    f"की समानांतर आंतरिक महादशा भी सक्रिय है।"
+                ),
+            }
         active_maha_num = (vedic_dasha.get("active_mahadasha") or {}).get("maha_number")
         active_annual_num = (vedic_dasha.get("active_annual_dasha") or {}).get("vedic_annual_dasha_number")
         out["vedic_45yr_dasha"] = vedic_dasha
@@ -1394,6 +1683,12 @@ def run(name="", dob="", tob=None, sunrise="06:00", gender="male", chart_data=No
             name, set(mutual_friendly), set(mutual_anti)
         )
         out["katapayadi_and_svara"] = compute_katapayadi_and_svara(name)
+
+    # 7b. Optional Mobile Number Numerology Audit
+    if mobile and str(mobile).strip():
+        out["mobile_number_audit"] = evaluate_mobile_number(
+            mobile, civil_mulank, bhagyank, set(mutual_friendly), set(mutual_anti)
+        )
 
     # 8. Pythagorean Core, 4 Pinnacles/Challenges & Personal Year/Months
     pyth_core, pinnacles, personal_months = compute_pythagorean_and_pinnacles(name, d, mth, y, cy)
@@ -1443,6 +1738,7 @@ def cli_main():
     ap.add_argument("--tob", default=None, help="Optional Time of Birth HH:MM (for Sunrise Mulank rule)")
     ap.add_argument("--sunrise", default="06:00", help="Optional local sunrise HH:MM (default 06:00)")
     ap.add_argument("--gender", default="male", help="male or female (for Kua calculation)")
+    ap.add_argument("--mobile", default=None, help="Optional 10-digit mobile number for Vedic Mobile Numerology Audit")
     ap.add_argument("--chart-json", default=None, help="Optional path to jyotish.py chart JSON output for Graha-Anka cross-verification")
     a = ap.parse_args()
 
@@ -1451,8 +1747,9 @@ def cli_main():
         with open(a.chart_json) as f:
             c_data = json.load(f)
 
-    print(json.dumps(run(a.name, a.dob, tob=a.tob, sunrise=a.sunrise, gender=a.gender, chart_data=c_data), indent=2, ensure_ascii=False))
+    print(json.dumps(run(a.name, a.dob, tob=a.tob, sunrise=a.sunrise, gender=a.gender, chart_data=c_data, mobile=a.mobile), indent=2, ensure_ascii=False))
 
 
 if __name__ == "__main__":
     cli_main()
+

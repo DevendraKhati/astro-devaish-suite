@@ -18,7 +18,6 @@ import argparse
 import json
 import math
 from datetime import datetime, timedelta
-
 try:
     import swisseph as swe
     swe.set_sid_mode(swe.SIDM_LAHIRI)
@@ -442,15 +441,72 @@ def rel(a, c):
     return "F" if c in FR[a][0] else "N" if c in FR[a][1] else "E"
 
 
-def dignity(p, s):
+# Classical BPHS Ch. 3 Moolatrikona sign & degree ranges: (sign_idx, start_deg, end_deg)
+MOOLATRIKONA_ZONES = {
+    "Sun": (4, 0.0, 20.0),      # Leo 0°-20° (20°-30° is Own sign)
+    "Moon": (1, 3.0, 30.0),     # Taurus 3°-30° (0°-3° is Exalted)
+    "Mars": (0, 0.0, 12.0),     # Aries 0°-12° (12°-30° is Own sign)
+    "Mercury": (5, 15.0, 20.0), # Virgo 15°-20° (0°-15° Exalted, 20°-30° Own sign)
+    "Jupiter": (8, 0.0, 10.0),  # Sagittarius 0°-10° (10°-30° is Own sign)
+    "Venus": (6, 0.0, 15.0),    # Libra 0°-15° (15°-30° is Own sign)
+    "Saturn": (10, 0.0, 20.0),  # Aquarius 0°-20° (20°-30° is Own sign)
+}
+
+
+def panchadha_maitri(p, target_sign, P=None):
+    """Compute BPHS Ch. 3 5-fold compound relationship (Naisargika + Tatkalika Maitri)."""
+    if p in ("Rahu", "Ketu"):
+        return "neutral"
+    lord = SIGNLORD[target_sign]
+    if p == lord:
+        return "own sign"
+    nat = rel(p, lord)
+    nat_score = 1 if nat == "F" else -1 if nat == "E" else 0
+    if P is None or p not in P or lord not in P:
+        return "friendly" if nat == "F" else "enemy" if nat == "E" else "neutral"
+    p_s = sign(P[p])
+    l_s = sign(P[lord])
+    h_dist = (l_s - p_s) % 12 + 1
+    # Tatkalika Mitra: 2nd, 3rd, 4th, 10th, 11th, 12th from the planet
+    tat_score = 1 if h_dist in (2, 3, 4, 10, 11, 12) else -1
+    tot = nat_score + tat_score
+    if tot >= 2:
+        return "great friend"
+    if tot == 1:
+        return "friendly"
+    if tot == 0:
+        return "neutral"
+    if tot == -1:
+        return "enemy"
+    return "great enemy"
+
+
+def dignity(p, s, deg=None, P=None):
+    """Evaluate planetary dignity in sign s (with optional degree deg for exact Exaltation/Moolatrikona and P for Panchadha Maitri)."""
     if p in ("Rahu", "Ketu"):
         return ""
+    if deg is not None:
+        # Special degree-sensitive cases: Moon in Taurus (0-3° Exalted, 3-30° Moolatrikona) & Mercury in Virgo (0-15° Exalted, 15-20° Moolatrikona, 20-30° Own)
+        if p == "Moon" and s == 1:
+            return "exalted" if deg <= 3.0 else "moolatrikona"
+        if p == "Mercury" and s == 5:
+            return "exalted" if deg <= 15.0 else "moolatrikona" if deg <= 20.0 else "own sign"
+        mt = MOOLATRIKONA_ZONES.get(p)
+        if mt and s == mt[0] and mt[1] <= deg < mt[2]:
+            return "moolatrikona"
     if s == EXA[p]:
         return "exalted"
     if s == DEB[p]:
         return "debilitated"
     if s in OWN[p]:
         return "own sign"
+    if P is not None:
+        pm = panchadha_maitri(p, s, P)
+        if pm in ("great friend", "friendly"):
+            return "friendly"
+        if pm in ("enemy", "great enemy"):
+            return "enemy"
+        return "neutral"
     lord = SIGNLORD[s]
     r = rel(p, lord)
     return "friendly" if r == "F" else "enemy" if r == "E" else "neutral"
@@ -917,7 +973,7 @@ def compute_sripati_chalit(jd, lat, lon, P, la):
 
 
 def compute_shadbala_and_avasthas(P, speeds, retro, asc, dt_local, sunrise_str):
-    """Compute BPHS Ch. 27 Shadbala (Virupas & Rupas), Ishta/Kashta Phala, and BPHS Ch. 45 Avasthas (Baladi, Jagradadi, Lajjitadi)."""
+    """Compute authentic BPHS Ch. 27 Shadbala (Virupas & Rupas), Ishta/Kashta Phala, and BPHS Ch. 45 Avasthas (Baladi, Jagradadi, Lajjitadi)."""
     la = sign(asc)
     house = lambda l: (sign(l) - la) % 12 + 1
     naisargika = {
@@ -934,29 +990,83 @@ def compute_shadbala_and_avasthas(P, speeds, retro, asc, dt_local, sunrise_str):
     }
 
     sr_parts = [int(x) for x in sunrise_str.split(":")]
-    is_day = (sr_parts[0] * 60 + sr_parts[1]) <= (dt_local.hour * 60 + dt_local.minute) <= (18 * 60 + 15)
-    paksha_angle = abs((P["Moon"] - P["Sun"] + 180) % 360 - 180)  # 0 at Amavasya, 180 at Purnima
+    sr_min = sr_parts[0] * 60 + sr_parts[1]
+    sunset_min = 24 * 60 - sr_min  # symmetric local sunset approximation
+    tob_min = dt_local.hour * 60 + dt_local.minute
+    is_day = sr_min <= tob_min < sunset_min
+    paksha_angle = abs((P["Moon"] - P["Sun"] + 180.0) % 360.0 - 180.0)  # 0 at Amavasya, 180 at Purnima
+
+    # Tribhaga ruler (1/3rd of day or night)
+    if is_day:
+        day_len = max(1.0, float(sunset_min - sr_min))
+        third_idx = min(2, int(((tob_min - sr_min) / day_len) * 3.0))
+        tribhaga_lord = ["Mercury", "Sun", "Saturn"][third_idx]
+    else:
+        night_len = max(1.0, float(24 * 60 - (sunset_min - sr_min)))
+        elapsed_night = (tob_min - sunset_min) if tob_min >= sunset_min else (tob_min + 24 * 60 - sunset_min)
+        third_idx = min(2, int((elapsed_night / night_len) * 3.0))
+        tribhaga_lord = ["Moon", "Venus", "Mars"][third_idx]
+
+    # Savana Weekday Lord (Dina Bala = 45 Virupas) & Hora Lord (Hora Bala = 60 Virupas)
+    wd_lords = ["Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Sun"]
+    savana_wd_idx = (dt_local.weekday() - 1) % 7 if tob_min < sr_min else dt_local.weekday()
+    dina_lord = wd_lords[savana_wd_idx]
+    chaldean_order = ["Sun", "Venus", "Mercury", "Moon", "Saturn", "Jupiter", "Mars"]
+    hours_from_sr = ((tob_min - sr_min) if tob_min >= sr_min else (tob_min + 24 * 60 - sr_min)) // 60
+    hora_lord = chaldean_order[(chaldean_order.index(dina_lord) + int(hours_from_sr)) % 7]
+
+    # Saptavarga functions: D1, D2, D3, D7, D9, D12, D30
+    saptavarga_fns = [sign, d2_hora, d3_drekkana, d7_saptamsa, d9, d12_dwadasamsa, d30_trimsamsa]
+    saptavarga_scores = {
+        "moolatrikona": 45.0,
+        "own sign": 30.0,
+        "great friend": 22.5,
+        "friendly": 15.0,
+        "neutral": 7.5,
+        "enemy": 3.75,
+        "great enemy": 1.875,
+    }
 
     out = {}
     for p in ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"]:
         lon = P[p]
         s = sign(lon)
-        deg = lon % 30
+        deg = lon % 30.0
         h = house(lon)
-        dig = dignity(p, s)
+        dig = dignity(p, s, deg=deg, P=P)
 
-        # 1. Uchcha Bala (0..60 Virupas)
+        # 1. Sthana Bala = Uchcha + Saptavargaja + Ojhayugma (D1 & D9) + Kendradi + Drekkana
         deb_deg = (EXA_DEG[p] + 180.0) % 360.0
         arc_from_deb = abs((lon - deb_deg + 180.0) % 360.0 - 180.0)
         uchcha_bala = (arc_from_deb / 180.0) * 60.0
 
-        # Saptavargaja + Kendradi + Ojhayugma + Drekkana -> Sthana Bala
-        varga_base = 115.0 if dig in ("exalted", "own sign") else 85.0 if dig == "friendly" else 65.0 if dig == "neutral" else 45.0
-        if d9(lon) == s or dignity(p, d9(lon)) in ("exalted", "own sign"):
-            varga_base += 25.0
+        saptavargaja = 0.0
+        for v_idx, v_fn in enumerate(saptavarga_fns):
+            v_s = v_fn(lon)
+            if v_idx == 0:
+                mt = MOOLATRIKONA_ZONES.get(p)
+                if mt and v_s == mt[0] and mt[1] <= deg < mt[2]:
+                    saptavargaja += 45.0
+                    continue
+            if v_s in OWN[p]:
+                saptavargaja += 30.0
+            else:
+                # Compound Panchadha relationship in each varga
+                v_P = {k: v_fn(val) * 30.0 + 15.0 for k, val in P.items()}
+                pm = panchadha_maitri(p, v_s, P=v_P)
+                saptavargaja += saptavarga_scores.get(pm, 7.5)
+
         kendradi = 60.0 if h in (1, 4, 7, 10) else 30.0 if h in (2, 5, 8, 11) else 15.0
-        ojha = 15.0 if ((s % 2 == 1 and p in ("Moon", "Venus")) or (s % 2 == 0 and p not in ("Moon", "Venus"))) else 0.0
-        sthana_bala = uchcha_bala + varga_base + kendradi + ojha
+        d9_s = d9(lon)
+        ojha_d1 = 15.0 if ((s % 2 == 1 and p in ("Moon", "Venus")) or (s % 2 == 0 and p not in ("Moon", "Venus"))) else 0.0
+        ojha_d9 = 15.0 if ((d9_s % 2 == 1 and p in ("Moon", "Venus")) or (d9_s % 2 == 0 and p not in ("Moon", "Venus"))) else 0.0
+        drek_part = int(deg // 10.0)  # 0, 1, 2
+        drekkana_bala = 15.0 if (
+            (drek_part == 0 and p in ("Sun", "Mars", "Jupiter"))
+            or (drek_part == 1 and p in ("Mercury", "Saturn"))
+            or (drek_part == 2 and p in ("Moon", "Venus"))
+        ) else 0.0
+        sthana_bala = uchcha_bala + saptavargaja + kendradi + ojha_d1 + ojha_d9 + drekkana_bala
 
         # 2. Dig Bala (0..60 Virupas)
         best_h = dig_best_house[p]
@@ -964,28 +1074,76 @@ def compute_shadbala_and_avasthas(P, speeds, retro, asc, dt_local, sunrise_str):
         dig_arc = abs((lon - powerless_lon + 180.0) % 360.0 - 180.0)
         dig_bala = (dig_arc / 180.0) * 60.0
 
-        # 3. Kala Bala
-        nathonnatha = 60.0 if p == "Mercury" else (60.0 if (is_day and p in ("Sun", "Jupiter", "Venus")) or (not is_day and p in ("Moon", "Mars", "Saturn")) else 20.0)
+        # 3. Kala Bala = Nathonnatha + Paksha + Tribhaga (Jupiter always 60!) + Dina/Hora + Ayana
+        dist_from_midnight_min = min(tob_min, 1440 - tob_min)  # 0 at midnight, 720 at noon
+        noon_fraction = dist_from_midnight_min / 720.0
+        if p == "Mercury":
+            nathonnatha = 60.0
+        elif p in ("Sun", "Jupiter", "Venus"):
+            nathonnatha = noon_fraction * 60.0
+        else:
+            nathonnatha = (1.0 - noon_fraction) * 60.0
+
         paksha_bala = (paksha_angle / 180.0) * 60.0 if p in ("Moon", "Jupiter", "Venus", "Mercury") else ((180.0 - paksha_angle) / 180.0) * 60.0
-        kala_bala = nathonnatha + paksha_bala + 35.0
+        if p == "Moon":
+            paksha_bala *= 2.0  # BPHS: Chandra's Paksha Bala is doubled
+
+        # BPHS Ch. 27: Jupiter ALWAYS receives 60 Virupas in Tribhaga Bala, plus the active 1/3rd lord receives 60 Virupas
+        tribhaga_bala = 60.0 if (p == "Jupiter" or p == tribhaga_lord) else 0.0
+        dina_hora_bala = (45.0 if p == dina_lord else 0.0) + (60.0 if p == hora_lord else 0.0)
+
+        # Ayana Bala from approximate tropical longitude & solar obliquity (23.44°)
+        trop_lon = (lon + 24.0) % 360.0
+        decl_deg = 23.44 * math.sin(math.radians(trop_lon))
+        if p in ("Sun", "Mars", "Jupiter", "Venus"):
+            ayana_bala = ((23.44 + decl_deg) / 46.88) * 60.0
+        elif p in ("Moon", "Saturn"):
+            ayana_bala = ((23.44 - decl_deg) / 46.88) * 60.0
+        else:
+            ayana_bala = ((23.44 + abs(decl_deg)) / 46.88) * 60.0
+
+        kala_bala = nathonnatha + paksha_bala + tribhaga_bala + dina_hora_bala + ayana_bala
 
         # 4. Cheshta Bala (0..60 Virupas)
         if p == "Sun":
-            cheshta_bala = 40.0
+            cheshta_bala = ayana_bala
         elif p == "Moon":
-            cheshta_bala = paksha_bala
+            cheshta_bala = (paksha_angle / 180.0) * 60.0
         else:
             if retro.get(p, False):
-                cheshta_bala = 55.0
+                cheshta_bala = 60.0
             else:
                 sun_sep = abs((lon - P["Sun"] + 180.0) % 360.0 - 180.0)
-                cheshta_bala = max(10.0, min(55.0, (sun_sep / 180.0) * 55.0))
+                cheshta_bala = max(12.0, min(55.0, (sun_sep / 180.0) * 55.0))
 
         # 5. Naisargika Bala
         nais_bala = naisargika[p]
 
-        # 6. Drik Bala
-        drik_bala = 15.0 if sign(P["Jupiter"]) in ((s - 4) % 12, (s - 6) % 12, (s - 8) % 12, s) else 0.0
+        # 6. Drik Bala (BPHS Ch. 27: +1/4 of benefic aspect strength minus 1/4 of malefic aspect strength)
+        drik_sum = 0.0
+        for other_p in ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"]:
+            if other_p == p:
+                continue
+            h_diff = (s - sign(P[other_p])) % 12 + 1
+            asp_val = 0.0
+            if h_diff == 7:
+                asp_val = 60.0
+            elif other_p == "Mars" and h_diff in (4, 8):
+                asp_val = 60.0
+            elif other_p == "Jupiter" and h_diff in (5, 9):
+                asp_val = 60.0
+            elif other_p == "Saturn" and h_diff in (3, 10):
+                asp_val = 60.0
+            elif h_diff in (4, 8):
+                asp_val = 45.0
+            elif h_diff in (5, 9):
+                asp_val = 30.0
+            elif h_diff in (3, 10):
+                asp_val = 15.0
+            if asp_val > 0:
+                is_benefic = other_p in ("Jupiter", "Venus", "Mercury") or (other_p == "Moon" and paksha_angle >= 90.0)
+                drik_sum += (asp_val / 4.0) if is_benefic else -(asp_val / 4.0)
+        drik_bala = round(drik_sum, 1)
 
         total_virupas = round(sthana_bala + dig_bala + kala_bala + cheshta_bala + nais_bala + drik_bala, 1)
         total_rupas = round(total_virupas / 60.0, 2)
@@ -997,7 +1155,6 @@ def compute_shadbala_and_avasthas(P, speeds, retro, asc, dt_local, sunrise_str):
         kashta = round(math.sqrt(max(0.0, (60.0 - uchcha_bala) * (60.0 - cheshta_bala))), 1)
 
         # Avasthas (BPHS Ch. 45)
-        # A. Baladi (Odd sign: 0-6 Bala, 6-12 Kumara, 12-18 Yuva, 18-24 Vriddha, 24-30 Mrita; reversed in Even)
         tier_idx = min(4, int(deg // 6.0))
         if s % 2 == 1:
             tier_idx = 4 - tier_idx
@@ -1010,23 +1167,25 @@ def compute_shadbala_and_avasthas(P, speeds, retro, asc, dt_local, sunrise_str):
         ]
 
         # B. Jagradadi
-        if dig in ("exalted", "own sign"):
+        if dig in ("exalted", "moolatrikona", "own sign"):
             jagradadi = "Jagrat (जाग्रत — 100% सजग फल)"
         elif dig in ("friendly", "neutral"):
             jagradadi = "Swapna (स्वप्न — 50% मध्यम फल)"
         else:
             jagradadi = "Sushupti (सुषुप्ति — संघर्षपूर्ण फल)"
 
-        # C. Lajjitadi (BPHS Ch. 45)
+        # C. Lajjitadi (BPHS Ch. 45 — uses exact planet combustion threshold!)
         same_sign_planets = [k for k, v in P.items() if k != p and sign(v) == s]
         malefics_with = [k for k in same_sign_planets if k in ("Sun", "Mars", "Saturn", "Rahu", "Ketu")]
         benefics_with = [k for k in same_sign_planets if k in ("Jupiter", "Venus", "Mercury")]
-        if dig in ("exalted", "own sign"):
+        is_comb = check_combustion(p, lon, P["Sun"], retro.get(p, False))["combust"]
+
+        if dig in ("exalted", "moolatrikona", "own sign"):
             lajjitadi = "Garvita (गर्वित — आत्मविश्वास व उच्च उपलब्धि)"
         elif h == 5 and any(k in same_sign_planets for k in ("Rahu", "Ketu", "Saturn", "Mars")):
             lajjitadi = "Lajjita (लज्जित — संकोच या पंचम भाव में सतर्कता)"
-        elif "Sun" in same_sign_planets and abs((lon - P["Sun"] + 180) % 360 - 180) < 14:
-            lajjitadi = "Kshobhita (क्षोभित — सूर्य सान्निध्य से आंतरिक बेचैनी)"
+        elif is_comb:
+            lajjitadi = "Kshobhita (क्षोभित — सूर्य से अस्त/सान्निध्य प्रभाव)"
         elif benefics_with or dig == "friendly":
             lajjitadi = "Mudita (मुदित — प्रसन्न व सहयोगी अवस्था)"
         elif dig == "enemy" or malefics_with:
@@ -1036,8 +1195,11 @@ def compute_shadbala_and_avasthas(P, speeds, retro, asc, dt_local, sunrise_str):
 
         out[p] = {
             "sthana_bala": round(sthana_bala, 1),
+            "saptavargaja_bala": round(saptavargaja, 1),
             "dig_bala": round(dig_bala, 1),
             "kala_bala": round(kala_bala, 1),
+            "tribhaga_bala": round(tribhaga_bala, 1),
+            "ayana_bala": round(ayana_bala, 1),
             "cheshta_bala": round(cheshta_bala, 1),
             "naisargika_bala": round(nais_bala, 1),
             "drik_bala": round(drik_bala, 1),
@@ -1050,6 +1212,7 @@ def compute_shadbala_and_avasthas(P, speeds, retro, asc, dt_local, sunrise_str):
             "ishta_phala_virupas": ishta,
             "kashta_phala_virupas": kashta,
             "ishta_dominant": ishta >= kashta,
+            "panchadha_maitri": panchadha_maitri(p, s, P=P),
             "avasthas": {
                 "baladi": baladi_names[tier_idx],
                 "jagradadi": jagradadi,
@@ -1137,10 +1300,9 @@ def compute_functional_nature_and_badhaka(la, P):
 
 
 def compute_jaimini_system(P, asc):
-    """Compute Jaimini Sutras 7 Chara Karakas (AK..DK), Karakamsha, Swamsha, and Arudha Padas (AL, UL, A7, A10)."""
+    """Compute Jaimini Sutras 7 Chara Karakas (AK..DK), Karakamsha, Swamsha, and Arudha Padas (with 1/7/4/10 exception & dual lordship)."""
     la = sign(asc)
     d9_la = d9(asc)
-    # 1. 7 Chara Karakas sorted by degree within sign (descending)
     seven = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"]
     ranked = sorted(seven, key=lambda k: P[k] % 30.0, reverse=True)
     karaka_labels = [
@@ -1168,23 +1330,51 @@ def compute_jaimini_system(P, asc):
     ak_planet = ranked[0]
     ak_d9_sign_idx = d9(P[ak_planet])
     ishta_devata_sign_idx = (ak_d9_sign_idx + 11) % 12  # 12th from Karakamsha
+    d9_occupants_12th = [k for k, v in P.items() if d9(v) == ishta_devata_sign_idx]
+    ishta_planet = d9_occupants_12th[0] if d9_occupants_12th else SIGNLORD[ishta_devata_sign_idx]
 
-    # 2. Arudha Padas A1..A12 with classical Jaimini 1st/7th -> 10th/4th exception
+    # Jaimini Dual Lordship helper for Scorpio (7: Mars vs Ketu) & Aquarius (10: Saturn vs Rahu)
+    def jaimini_sign_lord(s_idx):
+        if s_idx not in (7, 10):
+            return SIGNLORD[s_idx]
+        p1, p2 = ("Mars", "Ketu") if s_idx == 7 else ("Saturn", "Rahu")
+        s1, s2 = sign(P[p1]), sign(P[p2])
+        # If one is in the sign itself and the other is not, the one outside is used for counting
+        if s1 == s_idx and s2 != s_idx:
+            return p2
+        if s2 == s_idx and s1 != s_idx:
+            return p1
+        # Compare number of conjoined planets
+        c1 = sum(1 for k, v in P.items() if k != p1 and sign(v) == s1)
+        c2 = sum(1 for k, v in P.items() if k != p2 and sign(v) == s2)
+        if c1 != c2:
+            return p1 if c1 > c2 else p2
+        # Tie-breaker: degree in sign (for Rahu/Ketu use 30 - deg)
+        d1_deg = P[p1] % 30.0
+        d2_deg = 30.0 - (P[p2] % 30.0)
+        return p1 if d1_deg >= d2_deg else p2
+
+    # 2. Arudha Padas A1..A12 with complete Jaimini "Swasthe Darasthe" 1st/7th/4th/10th exception (BPHS Ch. 29)
     arudhas = {}
     for h in range(1, 13):
         h_sign = (la + h - 1) % 12
-        L = SIGNLORD[h_sign]
+        L = jaimini_sign_lord(h_sign)
         l_sign = sign(P[L])
         dist = (l_sign - h_sign) % 12
         raw_arudha = (l_sign + dist) % 12
-        # Classical exception: if Lord is in the house itself (dist == 0) or 7th from it (dist == 6),
-        # the Arudha shifts 10 signs from the house (i.e. 10th from house if dist==0, 4th from house if dist==6)
+        # Rule: Arudha can NEVER fall in 1st (dist==0 or dist==6) or 7th (dist==3 or dist==9) from the Bhava!
         if dist == 0:
             arudha_sign = (h_sign + 9) % 12
-            exception = "Lord in 1st from Bhava -> shifted to 10th"
+            exception = "Lord in 1st from Bhava -> shifted to 10th from Bhava"
         elif dist == 6:
             arudha_sign = (h_sign + 3) % 12
-            exception = "Lord in 7th from Bhava -> shifted to 4th"
+            exception = "Lord in 7th from Bhava -> shifted to 4th from Bhava"
+        elif dist == 3:
+            arudha_sign = (h_sign + 3) % 12
+            exception = "Lord in 4th from Bhava (raw 7th forbidden) -> shifted to 4th from Bhava"
+        elif dist == 9:
+            arudha_sign = (h_sign + 3) % 12
+            exception = "Lord in 10th from Bhava (raw 7th forbidden) -> shifted to 4th from Bhava"
         else:
             arudha_sign = raw_arudha
             exception = None
@@ -1196,6 +1386,7 @@ def compute_jaimini_system(P, asc):
             "sign": SIGNS[arudha_sign],
             "sign_hi": SIGNS_HI[arudha_sign],
             "house_from_lagna": (arudha_sign - la) % 12 + 1,
+            "bhava_lord_used": L,
             "lord_of_arudha": SIGNLORD[arudha_sign],
             "occupants": [k for k, v in P.items() if sign(v) == arudha_sign],
             "exception_applied": exception,
@@ -1211,7 +1402,8 @@ def compute_jaimini_system(P, asc):
             "karakamsha_house_in_d9": (ak_d9_sign_idx - d9_la) % 12 + 1,
             "tenth_from_karakamsha_sign": SIGNS[(ak_d9_sign_idx + 9) % 12],
             "twelfth_from_karakamsha_ishta_sign": SIGNS[ishta_devata_sign_idx],
-            "ishta_sign_lord": SIGNLORD[ishta_devata_sign_idx],
+            "d9_occupants_in_12th_from_kl": d9_occupants_12th,
+            "ishta_sign_lord": ishta_planet,
         },
         "arudha_padas": arudhas,
         "key_padas": {
@@ -1248,7 +1440,6 @@ def compute_ashtakavarga(P, asc):
     sav_houses = {h: sav_by_sign_idx[(la + h - 1) % 12] for h in range(1, 13)}
     sav_signs = {SIGNS[i]: sav_by_sign_idx[i] for i in range(12)}
 
-    # Key BPHS SAV diagnostics
     vitta_aya_ratio = f"11th House ({sav_houses[11]} bindus) vs 12th House ({sav_houses[12]} bindus) & 10th House ({sav_houses[10]} bindus)"
     strongest_houses = sorted(sav_houses.items(), key=lambda kv: kv[1], reverse=True)[:3]
     weakest_houses = sorted(sav_houses.items(), key=lambda kv: kv[1])[:3]
@@ -1272,35 +1463,49 @@ def compute_ashtakavarga(P, asc):
     }
 
 
+def _add_calendar_years(dt_obj, int_years):
+    """Add exact integer calendar years to a datetime without leap-year date drift."""
+    try:
+        return dt_obj.replace(year=dt_obj.year + int_years)
+    except ValueError:
+        return dt_obj.replace(year=dt_obj.year + int_years, day=28)
+
+
 def dasha_tree(moon, birth):
-    """Compute Vimshottari Mahadasha -> Antardasha -> Pratyantardasha tree."""
+    """Compute Vimshottari Mahadasha -> Antardasha -> Pratyantardasha tree with exact calendar-year anniversaries."""
     n = nak(moon)
-    frac = (moon % (360 / 27)) / (360 / 27)
+    frac = (moon % (360.0 / 27.0)) / (360.0 / 27.0)
     idx = LORD.index(LORD[n % 9])
     t = birth
     out = []
     for k in range(9):
         L = LORD[(idx + k) % 9]
-        yrs = DYEARS[L] * (1 - frac) if k == 0 else DYEARS[L]
-        e = t + timedelta(days=yrs * 365.25)
-        full_start = t - timedelta(days=DYEARS[L] * frac * 365.25) if k == 0 else t
-        full_tot = DYEARS[L] * 365.25 * 86400
+        if k == 0:
+            rem_yrs = DYEARS[L] * (1.0 - frac)
+            e = t + timedelta(days=rem_yrs * 365.2425)
+            full_start = _add_calendar_years(e, -DYEARS[L])
+        else:
+            e = _add_calendar_years(t, DYEARS[L])
+            full_start = t
+        full_tot = (e - full_start).total_seconds()
         ts = full_start
         sub = []
         for j in range(9):
             A = LORD[(idx + k + j) % 9]
             d = full_tot * DYEARS[A] / 120.0
-            s2, e2 = ts, ts + timedelta(seconds=d)
+            s2 = ts
+            e2 = e if j == 8 else (ts + timedelta(seconds=d))
             ts = e2
             if e2 <= t:
                 continue
-            # Pratyantardashas inside Antardasha A
             p_ts = s2
+            p_tot = (e2 - s2).total_seconds()
             pratyantars = []
             for m_idx in range(9):
                 P_lord = LORD[(idx + k + j + m_idx) % 9]
-                p_sec = d * DYEARS[P_lord] / 120.0
-                ps, pe = p_ts, p_ts + timedelta(seconds=p_sec)
+                p_sec = p_tot * DYEARS[P_lord] / 120.0
+                ps = p_ts
+                pe = e2 if m_idx == 8 else (p_ts + timedelta(seconds=p_sec))
                 p_ts = pe
                 if pe <= t:
                     continue
@@ -1339,7 +1544,7 @@ def compute_yogini_dasha(moon, birth, target_date=None):
         ("Siddha (सिद्धा)", "Venus", 7),
         ("Sankata (संकटा)", "Rahu", 8),
     ]
-    n_idx = nak(moon)  # 0..26 (Ashwini=1 -> +3 mod 8)
+    n_idx = nak(moon)
     frac = (moon % (360.0 / 27.0)) / (360.0 / 27.0)
     start_y_idx = ((n_idx + 1 + 3) % 8) - 1
     if start_y_idx < 0:
@@ -1348,10 +1553,14 @@ def compute_yogini_dasha(moon, birth, target_date=None):
     cur = birth
     periods = []
     active = None
-    for step in range(24):  # 3 cycles = 108 years
+    for step in range(24):
         y_name, y_lord, y_yrs = yoginis[(start_y_idx + step) % 8]
-        eff_yrs = y_yrs * (1.0 - frac) if step == 0 else y_yrs
-        end = cur + timedelta(days=eff_yrs * 365.25)
+        if step == 0:
+            eff_yrs = y_yrs * (1.0 - frac)
+            end = cur + timedelta(days=eff_yrs * 365.2425)
+        else:
+            eff_yrs = y_yrs
+            end = _add_calendar_years(cur, y_yrs)
         entry = {
             "yogini": y_name,
             "lord": y_lord,
@@ -1370,7 +1579,8 @@ def aspects_on(P, asc, h):
     la = sign(asc)
     hs = (la + h - 1) % 12
     out = []
-    A = {"Mars": [4, 7, 8], "Jupiter": [5, 7, 9], "Saturn": [3, 7, 10], "Rahu": [5, 7, 9], "Ketu": [5, 7, 9]}
+    # Parashari Drishti: 7th for all 7 planets; special aspects for Mars (4,8), Jupiter (5,9), Saturn (3,10); trinal (5,9) for Rahu/Ketu
+    A = {"Mars": [4, 7, 8], "Jupiter": [5, 7, 9], "Saturn": [3, 7, 10], "Rahu": [5, 9], "Ketu": [5, 9]}
     for k, v in P.items():
         d = (hs - sign(v)) % 12 + 1
         if (k not in ("Rahu", "Ketu") and d == 7) or d in A.get(k, []):
@@ -1388,17 +1598,18 @@ def yogas(P, asc):
     # 1. Pancha Mahapurusha Yogas
     names = {"Mars": "Ruchaka", "Mercury": "Bhadra", "Jupiter": "Hamsa", "Venus": "Malavya", "Saturn": "Shasha"}
     for p, nm in names.items():
-        if dignity(p, pos[p]) in ("own sign", "exalted") and H(p) in (1, 4, 7, 10):
+        dig_p = dignity(p, pos[p], deg=P[p] % 30.0)
+        if dig_p in ("own sign", "moolatrikona", "exalted") and H(p) in (1, 4, 7, 10):
             out.append({
                 "name": f"{nm} (Pancha Mahapurusha Rajayoga)",
                 "strength": "strong",
-                "detail": f"{p} in {dignity(p, pos[p])} in Kendra house {H(p)}",
+                "detail": f"{p} in {dig_p} in Kendra house {H(p)}",
             })
-        elif dignity(p, pos[p]) in ("own sign", "exalted") and (pos[p] - pos["Moon"]) % 12 in (0, 3, 6, 9):
+        elif dig_p in ("own sign", "moolatrikona", "exalted") and (pos[p] - pos["Moon"]) % 12 in (0, 3, 6, 9):
             out.append({
                 "name": f"{nm} (Chandra-Kendra Mahapurusha)",
                 "strength": "medium-strong",
-                "detail": f"{p} in {dignity(p, pos[p])} in Kendra from Moon (house {H(p)} from Lagna)",
+                "detail": f"{p} in {dig_p} in Kendra from Moon (house {H(p)} from Lagna)",
             })
 
     # 2. Gaja Kesari, Budhaditya, Chandra-Mangala, Guru-Mangala
@@ -1408,7 +1619,7 @@ def yogas(P, asc):
         sep = abs((P["Sun"] - P["Mercury"] + 180) % 360 - 180)
         out.append({
             "name": "Budhaditya Yoga",
-            "strength": "medium" if sep < 14 else "strong",
+            "strength": "medium (combust proximity)" if sep < 14 else "strong",
             "detail": f"Sun-Mercury conjunct in house {H('Sun')} ({sep:.1f}° apart)",
         })
     if pos["Moon"] == pos["Mars"] or (pos["Mars"] - pos["Moon"]) % 12 == 6:
@@ -1416,7 +1627,7 @@ def yogas(P, asc):
     if pos["Jupiter"] == pos["Mars"] or (pos["Mars"] - pos["Jupiter"]) % 12 == 6:
         out.append({"name": "Guru-Mangala Dharma-Karma Yoga", "strength": "strong", "detail": f"Jupiter and Mars linked in house {H('Jupiter')}/{H('Mars')}"})
 
-    # 3. Classical Lunar Yogas: Sunapha, Anapha, Durudhura, Kemadruma (with cancellation)
+    # 3. Classical Lunar Yogas: Sunapha, Anapha, Durudhura
     m_s = pos["Moon"]
     second_from_m = [p for p in ("Mars", "Mercury", "Jupiter", "Venus", "Saturn") if pos[p] == (m_s + 1) % 12]
     twelfth_from_m = [p for p in ("Mars", "Mercury", "Jupiter", "Venus", "Saturn") if pos[p] == (m_s - 1) % 12]
@@ -1427,18 +1638,25 @@ def yogas(P, asc):
     elif twelfth_from_m:
         out.append({"name": "Anapha Yoga", "strength": "medium-strong", "detail": f"Dignity and influence via {twelfth_from_m} in 12th from Moon"})
 
-    # 4. Solar Yogas: Vesi, Vasi, Ubhayachari
+    # 4. Solar Yogas: Vesi, Vasi, Ubhayachari (distinguishing Shubha vs Mishra vs Papa Ubhayachari)
     s_s = pos["Sun"]
     second_from_s = [p for p in ("Mars", "Mercury", "Jupiter", "Venus", "Saturn") if pos[p] == (s_s + 1) % 12]
     twelfth_from_s = [p for p in ("Mars", "Mercury", "Jupiter", "Venus", "Saturn") if pos[p] == (s_s - 1) % 12]
     if second_from_s and twelfth_from_s:
-        out.append({"name": "Ubhayachari (Shubha Ubhayachari) Yoga", "strength": "strong", "detail": f"Sun flanked by {second_from_s} and {twelfth_from_s}"})
+        flanking = set(second_from_s + twelfth_from_s)
+        has_mal = bool(flanking & {"Mars", "Saturn"})
+        has_ben = bool(flanking & {"Jupiter", "Venus", "Mercury"})
+        if has_ben and not has_mal:
+            u_name = "Shubha Ubhayachari Yoga (शुभ उभयचारी योग)"
+        elif has_mal and not has_ben:
+            u_name = "Papa Ubhayachari Yoga (पाप उभयचारी / सूर्य पाप-कर्तरी)"
+        else:
+            u_name = "Mishra Ubhayachari Yoga (मिश्रित उभयचारी सूर्य योग)"
+        out.append({"name": u_name, "strength": "strong" if has_ben else "medium", "detail": f"Sun flanked by {second_from_s} (2nd) and {twelfth_from_s} (12th)"})
 
     # 5. Parashari Kendra-Trikona Rajayoga & Dharma-Karmadhipati (9L + 10L)
     l1 = SIGNLORD[la]
-    l4 = SIGNLORD[(la + 3) % 12]
     l5 = SIGNLORD[(la + 4) % 12]
-    l7 = SIGNLORD[(la + 6) % 12]
     l9 = SIGNLORD[(la + 8) % 12]
     l10 = SIGNLORD[(la + 9) % 12]
     if pos[l9] == pos[l10] or (pos[l9] == (la + 9) % 12 and pos[l10] == (la + 8) % 12):
@@ -1574,11 +1792,96 @@ def mangal(P, asc):
     }
 
 
-def compute_life_diagnostics(P, asc, shadbala, sav, jaimini, func_nature, mangal_info):
-    """Synthesize evidence-backed Career, Runa/Debt (6th-12th vs 2nd-11th), Marriage (D9+DK+UL) & Personality diagnostics."""
+RATNA_CATALOG = {
+    "Sun": {"ratna_hi": "माणिक्य (Ruby)", "upratna_hi": "गार्नेट / लालड़ी (Red Garnet)", "metal": "सोना या तांबा (Gold/Copper)", "finger": "अनामिका (Ring Finger)", "day": "रविवार प्रातः (सूर्य होरा)", "mantra": "ॐ घृणि सूर्याय नमः"},
+    "Moon": {"ratna_hi": "सच्चा मोती (Natural Pearl)", "upratna_hi": "मूनस्टोन (Moonstone)", "metal": "चांदी (Silver)", "finger": "कनिष्ठिका (Little Finger)", "day": "सोमवार प्रातः (चंद्र होरा)", "mantra": "ॐ सों सोमाय नमः"},
+    "Mars": {"ratna_hi": "लाल मूंगा (Red Coral)", "upratna_hi": "रेड कार्नेलियन (Red Carnelian)", "metal": "सोना या तांबा (Gold/Copper)", "finger": "अनामिका (Ring Finger)", "day": "मंगलवार प्रातः (मंगल होरा)", "mantra": "ॐ अं अंगारकाय नमः"},
+    "Mercury": {"ratna_hi": "पन्ना (Emerald)", "upratna_hi": "पेरिडॉट / ओनिक्स (Peridot/Green Tourmaline)", "metal": "सोना या चांदी (Gold/Silver)", "finger": "कनिष्ठिका (Little Finger)", "day": "बुधवार प्रातः (बुध होरा)", "mantra": "ॐ बुं बुधाय नमः"},
+    "Jupiter": {"ratna_hi": "पीला पुखराज (Yellow Sapphire)", "upratna_hi": "सुनहला (Golden Topaz / Citrine)", "metal": "सोना या पंचधातु (Gold/Panchdhatu)", "finger": "तर्जनी (Index Finger)", "day": "गुरुवार प्रातः (गुरु होरा)", "mantra": "ॐ बृं बृहस्पतये नमः"},
+    "Venus": {"ratna_hi": "हीरा / फायर ओपल (Diamond / White Opal)", "upratna_hi": "सफेद जरकन / स्फटिक (White Zircon/Quartz)", "metal": "चांदी या प्लैटिनम/सोना (Silver/White Gold)", "finger": "मध्यमा या अनामिका (Middle/Ring Finger)", "day": "शुक्रवार प्रातः (शुक्र होरा)", "mantra": "ॐ शुं शुक्राय नमः"},
+    "Saturn": {"ratna_hi": "नीलम (Blue Sapphire)", "upratna_hi": "कटैला / नीली (Amethyst / Iolite)", "metal": "पंचधातु या चांदी/लोहा (Panchdhatu/Silver)", "finger": "मध्यमा (Middle Finger)", "day": "शनिवार सायं (शनि होरा)", "mantra": "ॐ शं शनैश्चराय नमः"},
+    "Rahu": {"ratna_hi": "गोमेद (Hessonite)", "upratna_hi": "ब्राउन जिरकॉन", "metal": "चांदी या अष्टधातु", "finger": "मध्यमा (Middle Finger)", "day": "शनिवार सायं", "mantra": "ॐ रां राहवे नमः"},
+    "Ketu": {"ratna_hi": "लहसुनिया (Cat's Eye)", "upratna_hi": "टाइगर आई", "metal": "चांदी या पंचधातु", "finger": "मध्यमा या कनिष्ठिका", "day": "मंगलवार या शनिवार", "mantra": "ॐ कें केतवे नमः"},
+}
+
+
+def compute_ratna_vigyan_matrix(la, P, shadbala, func_nature):
+    """Compute Shastric Trikona-based Gemstone Prescription (1L, 9L, 5L) & Forbidden Stones with full logic."""
+    H = lambda k: (sign(P[k]) - la) % 12 + 1
+    l1 = SIGNLORD[la]
+    l5 = SIGNLORD[(la + 4) % 12]
+    l9 = SIGNLORD[(la + 8) % 12]
+    lord_houses = func_nature["planet_house_lordships"]
+
+    recommended = []
+    seen = set()
+    for role_hi, p in [
+        ("1. जीवन एवं लग्न-रक्षा रत्न (Life & Immunity Stone — Lagnesh 1L)", l1),
+        ("2. भाग्य एवं धर्म-उन्नति रत्न (Fortune & Dharma Stone — Bhagyesh 9L)", l9),
+        ("3. प्रज्ञा, मेधा एवं निर्णय रत्न (Intellect & Authority Stone — Panchamesh 5L)", l5),
+    ]:
+        if p in seen:
+            continue
+        seen.add(p)
+        cat = RATNA_CATALOG[p]
+        h_p = H(p)
+        hs_owned = lord_houses.get(p, [])
+        sb = shadbala.get(p, {})
+        dig_p = dignity(p, sign(P[p]), deg=P[p] % 30.0, P=P)
+        caution_note = ""
+        if h_p in (6, 8, 12):
+            caution_note = f" (चूँकि {p} भाव {h_p} में स्थित है, अतः धारण करने से पूर्व 3 दिन तकिए के नीचे रखकर परीक्षण करें)"
+        recommended.append({
+            "role": role_hi,
+            "planet": p,
+            "houses_owned": hs_owned,
+            "placed_in_house": h_p,
+            "dignity": dig_p,
+            "shadbala_ratio": sb.get("shadbala_ratio"),
+            "primary_ratna": cat["ratna_hi"],
+            "upratna": cat["upratna_hi"],
+            "metal": cat["metal"],
+            "finger": cat["finger"],
+            "wearing_day": cat["day"],
+            "mantra": cat["mantra"],
+            "shastric_logic_hi": (
+                f"{SIGNS_HI[la]} लग्न में {p} त्रिकोण भाव ({hs_owned}) का स्वामी होकर परम योगकारक/शुभ स्तंभ है और वर्तमान में भाव {h_p} ({dig_p}) में स्थित है। "
+                f"{cat['ratna_hi']} धारण करने से {p} की रश्मियाँ बढ़कर आत्मबल, स्वास्थ्य, भाग्य और करियर को प्रत्यक्ष बल देंगी{caution_note}।"
+            ),
+        })
+
+    forbidden = []
+    for p in ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"]:
+        if p in seen:
+            continue
+        cat = RATNA_CATALOG[p]
+        hs_owned = lord_houses.get(p, [])
+        h_p = H(p)
+        if p in ("Rahu", "Ketu") or any(x in (6, 8, 12) for x in hs_owned) or p in func_nature["functional_malefics_papa"]:
+            forbidden.append({
+                "planet": p,
+                "ratna": cat["ratna_hi"],
+                "houses_owned": hs_owned,
+                "placed_in_house": h_p,
+                "why_avoid_logic_hi": (
+                    f"{SIGNS_HI[la]} लग्न के लिए {p} दुःस्थान/अकारक भाव ({hs_owned if hs_owned else 'छाया ग्रह'}) से संबंधित होकर भाव {h_p} में स्थित है। "
+                    f"{cat['ratna_hi']} पहनने से भाव {hs_owned or [h_p]} (रोग, ऋण, अष्टम बाधा या व्यय/तनाव) की ऊर्जा अनावश्यक रूप से भड़क सकती है; अतः इसके लिए रत्न के बजाय सात्विक मंत्र/दान ही करें।"
+                ),
+            })
+
+    return {
+        "principle_hi": "वैदिक रत्न-विज्ञान सिद्धांत: केवल त्रिकोण स्वामियों (लग्नेश 1L, पंचमेश 5L, भाग्येश 9L) के रत्न ही जीवन-बल और सौभाग्य बढ़ाते हैं; 6, 8, 12 के अकारक स्वामियों का रत्न कभी धारण न करें।",
+        "recommended_gemstones": recommended,
+        "forbidden_gemstones_with_logic": forbidden,
+    }
+
+
+def compute_life_diagnostics(P, asc, shadbala, sav, jaimini, func_nature, mangal_info, retro=None):
+    """Synthesize evidence-backed Career, Runa/Debt, Marriage (Known-vs-Stranger, D9+DK+UL), Ratna-Vigyan & Life-Trouble diagnostics."""
     la = sign(asc)
     H = lambda k: (sign(P[k]) - la) % 12 + 1
     sav_h = sav["sarvashtakavarga_houses"]
+    retro = retro or {}
 
     # 1. Career: Technical vs Managerial Aptitude (10th House, 10L, D10, AmK, SAV)
     l10 = SIGNLORD[(la + 9) % 12]
@@ -1613,16 +1916,25 @@ def compute_life_diagnostics(P, asc, shadbala, sav, jaimini, func_nature, mangal
         occ6 = [k for k in ("Mars", "Saturn", "Rahu") if H(k) == 6]
         runa_flags.append(f"छठे भाव (ऋण/प्रतिस्पर्धा) में {occ6} की उपस्थिति (शत्रु-हंता पर ऋण में सावधानी)")
 
-    # 3. Marriage & Spouse Profile (7th House, 7L, D9, DK, UL)
+    # 3. Marriage & Partner Profile (7th House, 7L, D9, DK, UL + Known vs Stranger logic)
     l7 = SIGNLORD[(la + 6) % 12]
+    l5 = SIGNLORD[(la + 4) % 12]
     dk = jaimini["chara_karakas"]["DK"]["planet"]
     ul = jaimini["key_padas"]["UL_upapada_lagna"]
+    h_l7 = H(l7)
+    known_circle = h_l7 in (1, 2, 3, 4, 5, 11) or retro.get(l7, False) or sign(P[l7]) == sign(P[l5])
+    known_vs_stranger_hi = (
+        f"सप्तमेश {l7} भाव {h_l7} में स्थित होने से जीवनसाथी पूर्व-परिचित सर्कल (शिक्षा, कार्यक्षेत्र, मित्र-परिवार या जान-पहचान के माध्यम) से जुड़ने की प्रबल संभावना है।"
+        if known_circle
+        else f"सप्तमेश {l7} भाव {h_l7} में होने से जीवनसाथी दूरस्थ स्थान, भिन्न पृष्ठभूमि या पारिवारिक/नवीन माध्यम से जुड़ेगा।"
+    )
 
-    # 4. Shastric Upayas for the most challenged planets (Debilitated, Combust, Low Shadbala, or Badhakesh/8th/12th)
+    # 4. Ratna-Vigyan Gemstone Matrix & BPHS Shastric Upayas
+    ratna_matrix = compute_ratna_vigyan_matrix(la, P, shadbala, func_nature)
     priority_planets = []
     for p in ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"]:
         sb = shadbala[p]
-        if dignity(p, sign(P[p])) == "debilitated" or not sb["meets_bphs_threshold"] or not sb["ishta_dominant"]:
+        if dignity(p, sign(P[p]), deg=P[p] % 30.0, P=P) == "debilitated" or not sb["meets_bphs_threshold"] or not sb["ishta_dominant"]:
             priority_planets.append(p)
     if mangal_info["present"] and "Mars" not in priority_planets:
         priority_planets.insert(0, "Mars")
@@ -1655,16 +1967,18 @@ def compute_life_diagnostics(P, asc, shadbala, sav, jaimini, func_nature, mangal
         },
         "marriage_and_partnership": {
             "seventh_lord": l7,
-            "seventh_lord_house": H(l7),
+            "seventh_lord_house": h_l7,
             "seventh_lord_d9_sign": SIGNS[d9(P[l7])],
             "darakaraka_dk": dk,
             "darakaraka_d9_sign": SIGNS[d9(P[dk])],
             "upapada_lagna_ul_sign": ul["sign"],
             "upapada_lord": ul["lord_of_arudha"],
+            "known_vs_stranger_assessment_hi": known_vs_stranger_hi,
             "mangal_dosha_summary": mangal_info["status_hi"],
         },
+        "ratna_vigyan_gemstone_matrix": ratna_matrix,
         "bphs_shastric_upayas": {
-            "basis": "Brihat Parashara Hora Shastra (BPHS Ch. 84–97) — Sattvika Mantra, Dana/Seva, Aushadhi & Behavioral Karma (No Commercial Gemstones)",
+            "basis": "Brihat Parashara Hora Shastra (BPHS Ch. 84–97) — Sattvika Mantra, Dana/Seva, Aushadhi & Behavioral Karma",
             "priority_planets": list(recommended_upayas.keys()),
             "remedies": recommended_upayas,
         },
@@ -1708,7 +2022,8 @@ def chart(p):
             "house": house(v),
             "chalit_house": chalit["planets"][k]["chalit_house"],
             "chalit_shifted": chalit["planets"][k]["shifted"],
-            "dignity": dignity(k, s_idx),
+            "dignity": dignity(k, s_idx, deg=v % 30.0, P=P),
+            "panchadha_maitri": panchadha_maitri(k, s_idx, P=P),
             "retrograde": retro.get(k, False),
             "combust": comb["combust"],
             "combustion_detail": comb,
@@ -1746,12 +2061,12 @@ def chart(p):
         }
 
     mangal_info = mangal(P, asc)
-    diagnostics = compute_life_diagnostics(P, asc, shadbala, sav, jaimini, func_nature, mangal_info)
+    diagnostics = compute_life_diagnostics(P, asc, shadbala, sav, jaimini, func_nature, mangal_info, retro=retro)
     asc_sg = check_sandhi_and_gandanta(asc)
 
     res = {
         "name": p.get("name"),
-        "engine": "swisseph-moshier-astro-devaish-v2",
+        "engine": "swisseph-moshier-astro-devaish-v3-shastric",
         "ayanamsa": "Lahiri (Chitrapaksha)",
         "house_system": "Whole-Sign (Rashi Tulya Bhava) + Sripati Bhava Chalit",
         "panchanga": panchanga,
@@ -1929,6 +2244,15 @@ def dasha_at(p, at):
     return None
 
 
+# Classical Phaladeepika Ch. 26 Gochara Favorable Houses & Vedha (Obstruction) Pairs from Natal Moon
+GOCHARA_VEDHA_RULES = {
+    "Jupiter": {2: 12, 5: 4, 7: 3, 9: 10, 11: 8},
+    "Saturn": {3: 12, 6: 9, 11: 5},
+    "Rahu": {3: 12, 6: 9, 11: 5},
+    "Ketu": {3: 12, 6: 9, 11: 5},
+}
+
+
 def transit(p, start, years=3):
     _, _, P, _, asc, _, _ = raw_chart(p)
     la = sign(asc)
@@ -1936,12 +2260,14 @@ def transit(p, start, years=3):
     sav = compute_ashtakavarga(P, asc)
     out = {}
 
-    def moorthi_nirnaya(transit_moon_house):
-        if transit_moon_house in (1, 6, 11):
+    def moorthi_nirnaya(ingress_moon_house, planet_name=""):
+        if ingress_moon_house in (1, 6, 11):
+            if planet_name == "Saturn":
+                return "Swarna Moorthi (स्वर्ण पाद — शनि में संघर्ष व परिश्रम प्रधान)"
             return "Swarna Moorthi (स्वर्ण पाद — शुभ/उच्च फल)"
-        if transit_moon_house in (2, 5, 9):
+        if ingress_moon_house in (2, 5, 9):
             return "Rajata Moorthi (रजत पाद — अत्यंत शुभ व लाभकारी)"
-        if transit_moon_house in (3, 7, 10):
+        if ingress_moon_house in (3, 7, 10):
             return "Tamra Moorthi (ताम्र पाद — मध्यम/संतुलित प्रगति)"
         return "Loha Moorthi (लोह पाद — कड़ा परिश्रम व सावधानी)"
 
@@ -1949,22 +2275,28 @@ def transit(p, start, years=3):
         d = start
         jd = swe.julday(d.year, d.month, d.day, 0)
         lon0 = (swe.calc_ut(jd, 10, FL)[0][0] + 180) % 360 if body == -1 else swe.calc_ut(jd, body, FL)[0][0]
+        moon_lon0 = swe.calc_ut(jd, 1, FL)[0][0]
         prev = sign(lon0)
         hm0 = (prev - ms) % 12 + 1
         hl0 = (prev - la) % 12 + 1
+        m_ing_h0 = (sign(moon_lon0) - ms) % 12 + 1
+        vedha_map = GOCHARA_VEDHA_RULES.get(nm, {})
         ev = [{
             "date": d.date().isoformat(),
             "sign": SIGNS[prev],
             "sign_hi": SIGNS_HI[prev],
             "house_from_moon": hm0,
             "house_from_lagna": hl0,
+            "favorable_gochara_from_moon": hm0 in vedha_map,
+            "vedha_obstruction_house_from_moon": vedha_map.get(hm0),
             "sav_bindus_in_sign": sav["sarvashtakavarga_signs"][SIGNS[prev]],
             "bav_bindus_in_sign": sav["bhinna_ashtakavarga_signs"].get(nm, {}).get(SIGNS[prev]),
-            "moorthi_paya": moorthi_nirnaya(hm0),
+            "moorthi_paya": moorthi_nirnaya(hm0, nm),
+            "ingress_moon_chara_moorthi": moorthi_nirnaya(m_ing_h0, nm),
         }]
         end = start + timedelta(days=365.25 * years)
         while d < end:
-            d += timedelta(days=2)
+            d += timedelta(days=1)
             jd = swe.julday(d.year, d.month, d.day, 0)
             lon_cur = (swe.calc_ut(jd, 10, FL)[0][0] + 180) % 360 if body == -1 else swe.calc_ut(jd, body, FL)[0][0]
             s = sign(lon_cur)
@@ -1972,15 +2304,20 @@ def transit(p, start, years=3):
                 prev = s
                 hm = (s - ms) % 12 + 1
                 hl = (s - la) % 12 + 1
+                moon_ing_lon = swe.calc_ut(jd, 1, FL)[0][0]
+                m_ing_h = (sign(moon_ing_lon) - ms) % 12 + 1
                 ev.append({
                     "date": d.date().isoformat(),
                     "sign": SIGNS[s],
                     "sign_hi": SIGNS_HI[s],
                     "house_from_moon": hm,
                     "house_from_lagna": hl,
+                    "favorable_gochara_from_moon": hm in vedha_map,
+                    "vedha_obstruction_house_from_moon": vedha_map.get(hm),
                     "sav_bindus_in_sign": sav["sarvashtakavarga_signs"][SIGNS[s]],
                     "bav_bindus_in_sign": sav["bhinna_ashtakavarga_signs"].get(nm, {}).get(SIGNS[s]),
-                    "moorthi_paya": moorthi_nirnaya(hm),
+                    "moorthi_paya": moorthi_nirnaya(hm, nm),
+                    "ingress_moon_chara_moorthi": moorthi_nirnaya(m_ing_h, nm),
                 })
         out[nm] = ev
 
@@ -2006,7 +2343,7 @@ def transit(p, start, years=3):
         "saturn_sade_sati_entries": sade,
         "saturn_dhaiya_and_ashtama_entries": dhaiya_ashtama,
         "current_double_transit_activated_houses": double_transit_houses,
-        "note": "Dates approximate (+-2 days). Includes SAV/BAV transit cushion and Moorthi Nirnaya (Swarna/Rajata/Tamra/Loha).",
+        "note": "Exact 1-day resolution. Includes Gochara Vedha houses, SAV/BAV transit cushion, Bhava Paya, and Ingress-Moon Chara Moorthi Nirnaya.",
     }
 
 
