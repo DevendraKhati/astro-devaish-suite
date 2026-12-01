@@ -776,12 +776,12 @@ def jd_of(dt_local, tz):
 
 
 def compute_local_sunrise(dt_local, lat, lon, tz):
-    """Compute true local sunrise time for birth date at (lat, lon, tz)."""
+    """Compute true local Vedic sunrise time (upper limb with atmospheric refraction) for birth date."""
     midnight_local = datetime(dt_local.year, dt_local.month, dt_local.day, 0, 0)
     jd_midnight_ut = jd_of(midnight_local, tz)
     try:
         res, tret = swe.rise_trans(
-            jd_midnight_ut, swe.SUN, swe.CALC_RISE | swe.BIT_DISC_CENTER, (lon, lat, 0.0), 1013.25, 15.0
+            jd_midnight_ut, swe.SUN, swe.CALC_RISE, (lon, lat, 0.0), 1013.25, 15.0
         )
         if res == 0 and tret[0] > 0:
             sr_ut_jd = tret[0]
@@ -802,6 +802,34 @@ def compute_local_sunrise(dt_local, lat, lon, tz):
     sr_h = int(sr_hours) % 24
     sr_m = int(round((sr_hours - int(sr_hours)) * 60)) % 60
     return f"{sr_h:02d}:{sr_m:02d}"
+
+
+def compute_local_sunset(dt_local, lat, lon, tz):
+    """Compute true local Vedic sunset time (upper limb with atmospheric refraction) for birth date."""
+    midnight_local = datetime(dt_local.year, dt_local.month, dt_local.day, 0, 0)
+    jd_midnight_ut = jd_of(midnight_local, tz)
+    try:
+        res, tret = swe.rise_trans(
+            jd_midnight_ut, swe.SUN, swe.CALC_SET, (lon, lat, 0.0), 1013.25, 15.0
+        )
+        if res == 0 and tret[0] > 0:
+            ss_ut_jd = tret[0]
+            y, m, d, hr_ut = swe.revjul(ss_ut_jd)
+            ss_dt = datetime(y, m, d) + timedelta(hours=hr_ut + tz)
+            return ss_dt.strftime("%H:%M")
+    except Exception:
+        pass
+    day_of_year = dt_local.timetuple().tm_yday
+    b = 2 * math.pi * (day_of_year - 81) / 365.0
+    eot_min = 9.87 * math.sin(2 * b) - 7.53 * math.cos(b) - 1.5 * math.sin(b)
+    decl = math.radians(23.45 * math.sin(2 * math.pi * (284 + day_of_year) / 365.0))
+    lat_r = math.radians(max(-60.0, min(60.0, lat)))
+    cos_ha = max(-1.0, min(1.0, -math.tan(lat_r) * math.tan(decl)))
+    ha_deg = math.degrees(math.acos(cos_ha))
+    ss_hours = 12.0 + (ha_deg / 15.0) - (lon / 15.0 - tz) - (eot_min / 60.0)
+    ss_h = int(ss_hours) % 24
+    ss_m = int(round((ss_hours - int(ss_hours)) * 60)) % 60
+    return f"{ss_h:02d}:{ss_m:02d}"
 
 
 def compute_panchanga(dt_local, P, sunrise_str):
@@ -972,7 +1000,7 @@ def compute_sripati_chalit(jd, lat, lon, P, la):
     }
 
 
-def compute_shadbala_and_avasthas(P, speeds, retro, asc, dt_local, sunrise_str):
+def compute_shadbala_and_avasthas(P, speeds, retro, asc, dt_local, sunrise_str, jd=None, sunset_str=None):
     """Compute authentic BPHS Ch. 27 Shadbala (Virupas & Rupas), Ishta/Kashta Phala, and BPHS Ch. 45 Avasthas (Baladi, Jagradadi, Lajjitadi)."""
     la = sign(asc)
     house = lambda l: (sign(l) - la) % 12 + 1
@@ -991,29 +1019,37 @@ def compute_shadbala_and_avasthas(P, speeds, retro, asc, dt_local, sunrise_str):
 
     sr_parts = [int(x) for x in sunrise_str.split(":")]
     sr_min = sr_parts[0] * 60 + sr_parts[1]
-    sunset_min = 24 * 60 - sr_min  # symmetric local sunset approximation
+    if sunset_str:
+        ss_parts = [int(x) for x in sunset_str.split(":")]
+        sunset_min = ss_parts[0] * 60 + ss_parts[1]
+    else:
+        sunset_min = 24 * 60 - sr_min
     tob_min = dt_local.hour * 60 + dt_local.minute
     is_day = sr_min <= tob_min < sunset_min
     paksha_angle = abs((P["Moon"] - P["Sun"] + 180.0) % 360.0 - 180.0)  # 0 at Amavasya, 180 at Purnima
 
-    # Tribhaga ruler (1/3rd of day or night)
+    # Tribhaga ruler (1/3rd of true day or night)
+    day_len = max(1.0, float(sunset_min - sr_min))
+    night_len = max(1.0, float(24 * 60 - day_len))
     if is_day:
-        day_len = max(1.0, float(sunset_min - sr_min))
         third_idx = min(2, int(((tob_min - sr_min) / day_len) * 3.0))
         tribhaga_lord = ["Mercury", "Sun", "Saturn"][third_idx]
     else:
-        night_len = max(1.0, float(24 * 60 - (sunset_min - sr_min)))
         elapsed_night = (tob_min - sunset_min) if tob_min >= sunset_min else (tob_min + 24 * 60 - sunset_min)
         third_idx = min(2, int((elapsed_night / night_len) * 3.0))
         tribhaga_lord = ["Moon", "Venus", "Mars"][third_idx]
 
-    # Savana Weekday Lord (Dina Bala = 45 Virupas) & Hora Lord (Hora Bala = 60 Virupas)
+    # Savana Weekday Lord (Dina Bala = 45 Virupas) & True Vedic Hora Lord (12 equal Horas of day / 12 of night)
     wd_lords = ["Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Sun"]
     savana_wd_idx = (dt_local.weekday() - 1) % 7 if tob_min < sr_min else dt_local.weekday()
     dina_lord = wd_lords[savana_wd_idx]
     chaldean_order = ["Sun", "Venus", "Mercury", "Moon", "Saturn", "Jupiter", "Mars"]
-    hours_from_sr = ((tob_min - sr_min) if tob_min >= sr_min else (tob_min + 24 * 60 - sr_min)) // 60
-    hora_lord = chaldean_order[(chaldean_order.index(dina_lord) + int(hours_from_sr)) % 7]
+    if is_day:
+        hora_idx = min(11, int(((tob_min - sr_min) / day_len) * 12.0))
+    else:
+        elapsed_night = (tob_min - sunset_min) if tob_min >= sunset_min else (tob_min + 24 * 60 - sunset_min)
+        hora_idx = 12 + min(11, int((elapsed_night / night_len) * 12.0))
+    hora_lord = chaldean_order[(chaldean_order.index(dina_lord) + hora_idx) % 7]
 
     # Saptavarga functions: D1, D2, D3, D7, D9, D12, D30
     saptavarga_fns = [sign, d2_hora, d3_drekkana, d7_saptamsa, d9, d12_dwadasamsa, d30_trimsamsa]
@@ -1092,15 +1128,26 @@ def compute_shadbala_and_avasthas(P, speeds, retro, asc, dt_local, sunrise_str):
         tribhaga_bala = 60.0 if (p == "Jupiter" or p == tribhaga_lord) else 0.0
         dina_hora_bala = (45.0 if p == dina_lord else 0.0) + (60.0 if p == hora_lord else 0.0)
 
-        # Ayana Bala from approximate tropical longitude & solar obliquity (23.44°)
-        trop_lon = (lon + 24.0) % 360.0
-        decl_deg = 23.44 * math.sin(math.radians(trop_lon))
+        # Ayana Bala from exact Swiss Ephemeris Equatorial Declination (with true obliquity & latitude)
+        eps_deg = 23.44
+        decl_deg = None
+        if jd is not None:
+            try:
+                body_map = {"Sun": 0, "Moon": 1, "Mercury": 2, "Venus": 3, "Mars": 4, "Jupiter": 5, "Saturn": 6}
+                eps_deg = swe.calc_ut(jd, swe.ECL_NUT, 0)[0][0]
+                decl_deg = swe.calc_ut(jd, body_map[p], swe.FLG_SWIEPH | swe.FLG_EQUATORIAL)[0][1]
+            except Exception:
+                decl_deg = None
+        if decl_deg is None:
+            aya = swe.get_ayanamsa_ut(jd) if jd is not None else 24.0
+            trop_lon = (lon + aya) % 360.0
+            decl_deg = eps_deg * math.sin(math.radians(trop_lon))
         if p in ("Sun", "Mars", "Jupiter", "Venus"):
-            ayana_bala = ((23.44 + decl_deg) / 46.88) * 60.0
+            ayana_bala = max(0.0, min(60.0, ((eps_deg + decl_deg) / (2.0 * eps_deg)) * 60.0))
         elif p in ("Moon", "Saturn"):
-            ayana_bala = ((23.44 - decl_deg) / 46.88) * 60.0
+            ayana_bala = max(0.0, min(60.0, ((eps_deg - decl_deg) / (2.0 * eps_deg)) * 60.0))
         else:
-            ayana_bala = ((23.44 + abs(decl_deg)) / 46.88) * 60.0
+            ayana_bala = max(0.0, min(60.0, ((eps_deg + abs(decl_deg)) / (2.0 * eps_deg)) * 60.0))
 
         kala_bala = nathonnatha + paksha_bala + tribhaga_bala + dina_hora_bala + ayana_bala
 
@@ -1990,9 +2037,10 @@ def chart(p):
     la = sign(asc)
     house = lambda l: (sign(l) - la) % 12 + 1
     sunrise_str = compute_local_sunrise(dt, p["lat"], p["lon"], p.get("tz", 5.5))
+    sunset_str = compute_local_sunset(dt, p["lat"], p["lon"], p.get("tz", 5.5))
     panchanga = compute_panchanga(dt, P, sunrise_str)
     chalit = compute_sripati_chalit(jd, p["lat"], p["lon"], P, la)
-    shadbala = compute_shadbala_and_avasthas(P, speeds, retro, asc, dt, sunrise_str)
+    shadbala = compute_shadbala_and_avasthas(P, speeds, retro, asc, dt, sunrise_str, jd=jd, sunset_str=sunset_str)
     sav = compute_ashtakavarga(P, asc)
     jaimini = compute_jaimini_system(P, asc)
     func_nature = compute_functional_nature_and_badhaka(la, P)

@@ -1098,12 +1098,20 @@ def build_loshu_and_repetitions(d, mth, y, mulank, bhagyank, gender="male"):
     if y is not None:
         raw_digits.append(bhagyank)
 
-    # Kua Number
+    # Kua Number (1900-1999 vs 2000+ century rule, and 5 -> 2 male / 8 female)
     kua = None
     if y is not None:
         y_sum = reduce_chain(y)[-1]
-        k_male = reduce_chain(11 - y_sum)[-1]
-        k_female = reduce_chain(y_sum + 4)[-1]
+        if y >= 2000:
+            k_male = reduce_chain(10 - y_sum)[-1]
+            k_female = reduce_chain(y_sum + 5)[-1]
+        else:
+            k_male = reduce_chain(11 - y_sum)[-1]
+            k_female = reduce_chain(y_sum + 4)[-1]
+        if k_male == 5:
+            k_male = 2
+        if k_female == 5:
+            k_female = 8
         kua = {
             "male": k_male,
             "female": k_female,
