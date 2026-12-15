@@ -11,6 +11,7 @@ import json
 from datetime import datetime
 import jyotish
 import numerology
+import panchang
 
 
 def run_master(person, at_date=None, transit_years=4, gender="male", mobile=None):
@@ -35,6 +36,17 @@ def run_master(person, at_date=None, transit_years=4, gender="male", mobile=None
         mobile=effective_mobile,
     )
 
+    moon_info = chart_data.get("planets", {}).get("Moon", {})
+    daily_panchang = panchang.compute_panchang(
+        at_date,
+        lat=person.get("lat", 28.6139),
+        lon=person.get("lon", 77.2090),
+        tz=person.get("tz", 5.5),
+        place=person.get("place", "India"),
+        janma_rashi=moon_info.get("sign"),
+        janma_nakshatra=moon_info.get("nakshatra"),
+    )
+
     return {
         "brand": "Astro DevAish",
         "person": person,
@@ -43,12 +55,14 @@ def run_master(person, at_date=None, transit_years=4, gender="male", mobile=None
         "active_vimshottari_dasha": dasha_now,
         "gochara_transits": transit_data,
         "vedic_anka_jyotish": num_data,
+        "daily_panchang": daily_panchang,
     }
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Astro DevAish Unified Master CLI (Vedic Jyotish + Vedic Numerology)")
+    ap = argparse.ArgumentParser(description="Astro DevAish Unified Master CLI (Vedic Jyotish + Vedic Numerology + Daily Panchang)")
     ap.add_argument("--input", help="Path to person.json (optional if --dob is passed)")
+    ap.add_argument("--panchang", action="store_true", help="Compute standalone Daily Panchang for --at date and --lat/--lon")
     ap.add_argument("--name", default="", help="Full Name")
     ap.add_argument("--dob", help="Date of Birth YYYY-MM-DD")
     ap.add_argument("--tob", default="12:00", help="Time of Birth HH:MM")
@@ -58,14 +72,22 @@ def main():
     ap.add_argument("--place", default="India", help="Birth place name")
     ap.add_argument("--gender", default="male", help="male or female")
     ap.add_argument("--mobile", default=None, help="Optional 10-digit mobile number for Vedic Mobile Numerology Audit")
-    ap.add_argument("--at", default=datetime.now().date().isoformat(), help="Target date YYYY-MM-DD for active Dasha/Transits")
+    ap.add_argument("--janma-rashi", default=None, help="Optional Birth Moon Sign for --panchang Chandra Bala")
+    ap.add_argument("--janma-nakshatra", default=None, help="Optional Birth Nakshatra for --panchang Tara Bala")
+    ap.add_argument("--at", default=datetime.now().date().isoformat(), help="Target date YYYY-MM-DD for active Dasha/Transits/Panchang")
     ap.add_argument("--years", type=float, default=4.0, help="Transit forecast years")
     ap.add_argument("--out", default=None, help="Optional output JSON file path")
     a = ap.parse_args()
 
-    if a.input:
+    if a.panchang:
+        res = panchang.compute_panchang(
+            a.at, lat=a.lat, lon=a.lon, tz=a.tz, place=a.place,
+            janma_rashi=a.janma_rashi, janma_nakshatra=a.janma_nakshatra,
+        )
+    elif a.input:
         with open(a.input) as f:
             person = json.load(f)
+        res = run_master(person, at_date=a.at, transit_years=a.years, gender=a.gender, mobile=a.mobile)
     elif a.dob:
         person = {
             "name": a.name,
@@ -79,11 +101,11 @@ def main():
             "mobile": a.mobile,
             "birth_time_accuracy": "exact",
         }
+        res = run_master(person, at_date=a.at, transit_years=a.years, gender=a.gender, mobile=a.mobile)
     else:
-        ap.error("Provide either --input person.json or --dob YYYY-MM-DD")
+        ap.error("Provide --panchang, --input person.json, or --dob YYYY-MM-DD")
         return
 
-    res = run_master(person, at_date=a.at, transit_years=a.years, gender=a.gender, mobile=a.mobile)
     formatted = json.dumps(res, indent=2, default=str, ensure_ascii=False)
     if a.out:
         with open(a.out, "w") as f:
