@@ -2555,12 +2555,12 @@ def jd_of(dt_local, tz):
 
 
 def compute_local_sunrise(dt_local, lat, lon, tz):
-    \"\"\"Compute true local sunrise time for birth date at (lat, lon, tz).\"\"\"
+    \"\"\"Compute true local Vedic sunrise time (upper limb with atmospheric refraction) for birth date.\"\"\"
     midnight_local = datetime(dt_local.year, dt_local.month, dt_local.day, 0, 0)
     jd_midnight_ut = jd_of(midnight_local, tz)
     try:
         res, tret = swe.rise_trans(
-            jd_midnight_ut, swe.SUN, swe.CALC_RISE | swe.BIT_DISC_CENTER, (lon, lat, 0.0), 1013.25, 15.0
+            jd_midnight_ut, swe.SUN, swe.CALC_RISE, (lon, lat, 0.0), 1013.25, 15.0
         )
         if res == 0 and tret[0] > 0:
             sr_ut_jd = tret[0]
@@ -2581,6 +2581,34 @@ def compute_local_sunrise(dt_local, lat, lon, tz):
     sr_h = int(sr_hours) % 24
     sr_m = int(round((sr_hours - int(sr_hours)) * 60)) % 60
     return f"{sr_h:02d}:{sr_m:02d}"
+
+
+def compute_local_sunset(dt_local, lat, lon, tz):
+    \"\"\"Compute true local Vedic sunset time (upper limb with atmospheric refraction) for birth date.\"\"\"
+    midnight_local = datetime(dt_local.year, dt_local.month, dt_local.day, 0, 0)
+    jd_midnight_ut = jd_of(midnight_local, tz)
+    try:
+        res, tret = swe.rise_trans(
+            jd_midnight_ut, swe.SUN, swe.CALC_SET, (lon, lat, 0.0), 1013.25, 15.0
+        )
+        if res == 0 and tret[0] > 0:
+            ss_ut_jd = tret[0]
+            y, m, d, hr_ut = swe.revjul(ss_ut_jd)
+            ss_dt = datetime(y, m, d) + timedelta(hours=hr_ut + tz)
+            return ss_dt.strftime("%H:%M")
+    except Exception:
+        pass
+    day_of_year = dt_local.timetuple().tm_yday
+    b = 2 * math.pi * (day_of_year - 81) / 365.0
+    eot_min = 9.87 * math.sin(2 * b) - 7.53 * math.cos(b) - 1.5 * math.sin(b)
+    decl = math.radians(23.45 * math.sin(2 * math.pi * (284 + day_of_year) / 365.0))
+    lat_r = math.radians(max(-60.0, min(60.0, lat)))
+    cos_ha = max(-1.0, min(1.0, -math.tan(lat_r) * math.tan(decl)))
+    ha_deg = math.degrees(math.acos(cos_ha))
+    ss_hours = 12.0 + (ha_deg / 15.0) - (lon / 15.0 - tz) - (eot_min / 60.0)
+    ss_h = int(ss_hours) % 24
+    ss_m = int(round((ss_hours - int(ss_hours)) * 60)) % 60
+    return f"{ss_h:02d}:{ss_m:02d}"
 
 
 def compute_panchanga(dt_local, P, sunrise_str):
@@ -2751,7 +2779,7 @@ def compute_sripati_chalit(jd, lat, lon, P, la):
     }
 
 
-def compute_shadbala_and_avasthas(P, speeds, retro, asc, dt_local, sunrise_str):
+def compute_shadbala_and_avasthas(P, speeds, retro, asc, dt_local, sunrise_str, jd=None, sunset_str=None):
     \"\"\"Compute authentic BPHS Ch. 27 Shadbala (Virupas & Rupas), Ishta/Kashta Phala, and BPHS Ch. 45 Avasthas (Baladi, Jagradadi, Lajjitadi).\"\"\"
     la = sign(asc)
     house = lambda l: (sign(l) - la) % 12 + 1
@@ -2770,29 +2798,37 @@ def compute_shadbala_and_avasthas(P, speeds, retro, asc, dt_local, sunrise_str):
 
     sr_parts = [int(x) for x in sunrise_str.split(":")]
     sr_min = sr_parts[0] * 60 + sr_parts[1]
-    sunset_min = 24 * 60 - sr_min  # symmetric local sunset approximation
+    if sunset_str:
+        ss_parts = [int(x) for x in sunset_str.split(":")]
+        sunset_min = ss_parts[0] * 60 + ss_parts[1]
+    else:
+        sunset_min = 24 * 60 - sr_min
     tob_min = dt_local.hour * 60 + dt_local.minute
     is_day = sr_min <= tob_min < sunset_min
     paksha_angle = abs((P["Moon"] - P["Sun"] + 180.0) % 360.0 - 180.0)  # 0 at Amavasya, 180 at Purnima
 
-    # Tribhaga ruler (1/3rd of day or night)
+    # Tribhaga ruler (1/3rd of true day or night)
+    day_len = max(1.0, float(sunset_min - sr_min))
+    night_len = max(1.0, float(24 * 60 - day_len))
     if is_day:
-        day_len = max(1.0, float(sunset_min - sr_min))
         third_idx = min(2, int(((tob_min - sr_min) / day_len) * 3.0))
         tribhaga_lord = ["Mercury", "Sun", "Saturn"][third_idx]
     else:
-        night_len = max(1.0, float(24 * 60 - (sunset_min - sr_min)))
         elapsed_night = (tob_min - sunset_min) if tob_min >= sunset_min else (tob_min + 24 * 60 - sunset_min)
         third_idx = min(2, int((elapsed_night / night_len) * 3.0))
         tribhaga_lord = ["Moon", "Venus", "Mars"][third_idx]
 
-    # Savana Weekday Lord (Dina Bala = 45 Virupas) & Hora Lord (Hora Bala = 60 Virupas)
+    # Savana Weekday Lord (Dina Bala = 45 Virupas) & True Vedic Hora Lord (12 equal Horas of day / 12 of night)
     wd_lords = ["Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Sun"]
     savana_wd_idx = (dt_local.weekday() - 1) % 7 if tob_min < sr_min else dt_local.weekday()
     dina_lord = wd_lords[savana_wd_idx]
     chaldean_order = ["Sun", "Venus", "Mercury", "Moon", "Saturn", "Jupiter", "Mars"]
-    hours_from_sr = ((tob_min - sr_min) if tob_min >= sr_min else (tob_min + 24 * 60 - sr_min)) // 60
-    hora_lord = chaldean_order[(chaldean_order.index(dina_lord) + int(hours_from_sr)) % 7]
+    if is_day:
+        hora_idx = min(11, int(((tob_min - sr_min) / day_len) * 12.0))
+    else:
+        elapsed_night = (tob_min - sunset_min) if tob_min >= sunset_min else (tob_min + 24 * 60 - sunset_min)
+        hora_idx = 12 + min(11, int((elapsed_night / night_len) * 12.0))
+    hora_lord = chaldean_order[(chaldean_order.index(dina_lord) + hora_idx) % 7]
 
     # Saptavarga functions: D1, D2, D3, D7, D9, D12, D30
     saptavarga_fns = [sign, d2_hora, d3_drekkana, d7_saptamsa, d9, d12_dwadasamsa, d30_trimsamsa]
@@ -2871,15 +2907,26 @@ def compute_shadbala_and_avasthas(P, speeds, retro, asc, dt_local, sunrise_str):
         tribhaga_bala = 60.0 if (p == "Jupiter" or p == tribhaga_lord) else 0.0
         dina_hora_bala = (45.0 if p == dina_lord else 0.0) + (60.0 if p == hora_lord else 0.0)
 
-        # Ayana Bala from approximate tropical longitude & solar obliquity (23.44°)
-        trop_lon = (lon + 24.0) % 360.0
-        decl_deg = 23.44 * math.sin(math.radians(trop_lon))
+        # Ayana Bala from exact Swiss Ephemeris Equatorial Declination (with true obliquity & latitude)
+        eps_deg = 23.44
+        decl_deg = None
+        if jd is not None:
+            try:
+                body_map = {"Sun": 0, "Moon": 1, "Mercury": 2, "Venus": 3, "Mars": 4, "Jupiter": 5, "Saturn": 6}
+                eps_deg = swe.calc_ut(jd, swe.ECL_NUT, 0)[0][0]
+                decl_deg = swe.calc_ut(jd, body_map[p], swe.FLG_SWIEPH | swe.FLG_EQUATORIAL)[0][1]
+            except Exception:
+                decl_deg = None
+        if decl_deg is None:
+            aya = swe.get_ayanamsa_ut(jd) if jd is not None else 24.0
+            trop_lon = (lon + aya) % 360.0
+            decl_deg = eps_deg * math.sin(math.radians(trop_lon))
         if p in ("Sun", "Mars", "Jupiter", "Venus"):
-            ayana_bala = ((23.44 + decl_deg) / 46.88) * 60.0
+            ayana_bala = max(0.0, min(60.0, ((eps_deg + decl_deg) / (2.0 * eps_deg)) * 60.0))
         elif p in ("Moon", "Saturn"):
-            ayana_bala = ((23.44 - decl_deg) / 46.88) * 60.0
+            ayana_bala = max(0.0, min(60.0, ((eps_deg - decl_deg) / (2.0 * eps_deg)) * 60.0))
         else:
-            ayana_bala = ((23.44 + abs(decl_deg)) / 46.88) * 60.0
+            ayana_bala = max(0.0, min(60.0, ((eps_deg + abs(decl_deg)) / (2.0 * eps_deg)) * 60.0))
 
         kala_bala = nathonnatha + paksha_bala + tribhaga_bala + dina_hora_bala + ayana_bala
 
@@ -3764,14 +3811,172 @@ def compute_life_diagnostics(P, asc, shadbala, sav, jaimini, func_nature, mangal
     }
 
 
+KAAL_SARP_TYPES = {
+    1:  ("Ananta", "अनंत कालसर्प योग", "लग्न-सप्तम अक्ष — व्यक्तित्व संघर्ष व जीवनसाथी/साझेदारी में उतार-चढ़ाव"),
+    2:  ("Kulik", "कुलिक कालसर्प योग", "द्वितीय-अष्टम अक्ष — वाणी, पारिवारिक धन व संचित संपत्ति में उतार-चढ़ाव"),
+    3:  ("Vasuki", "वासुकि कालसर्प योग", "तृतीय-नवम अक्ष — पराक्रम, भाई-बंधु व भाग्य में विलंब के बाद सफलता"),
+    4:  ("Shankhpal", "शंखपाल कालसर्प योग", "चतुर्थ-दशम अक्ष — गृह-सुख, माता व करियर में बड़े परिवर्तन"),
+    5:  ("Padma", "पद्म कालसर्प योग", "पंचम-एकादश अक्ष — शिक्षा, संतान, निवेश व मित्र-मंडली में परीक्षा"),
+    6:  ("Mahapadma", "महापद्म कालसर्प योग", "षष्ठ-द्वादश अक्ष — शत्रु/प्रतिस्पर्धा, स्वास्थ्य व व्यय में सतर्कता"),
+    7:  ("Takshak", "तक्षक कालसर्प योग", "सप्तम-लग्न अक्ष — दांपत्य/व्यापारिक साझेदारी व आत्म-अन्वेषण में तनाव-संतुलन"),
+    8:  ("Karkotak", "कर्कोटक कालसर्प योग", "अष्टम-द्वितीय अक्ष — आकस्मिक परिवर्तन, शोध व पैतृक संपत्ति में उतार-चढ़ाव"),
+    9:  ("Shankhachood", "शंखचूड़ कालसर्प योग", "नवम-तृतीय अक्ष — भाग्य, पिता व उच्च मार्गदर्शन में संघर्ष के बाद उत्थान"),
+    10: ("Ghatak", "घातक कालसर्प योग", "दशम-चतुर्थ अक्ष — कार्यक्षेत्र, पद-प्रतिष्ठा व घरेलू संतुलन में उच्च महत्वाकांक्षा"),
+    11: ("Vishdhar", "विषधर कालसर्प योग", "एकादश-पंचम अक्ष — आय, यात्रा व बड़े लक्ष्यों में अस्थिरता के बाद लाभ"),
+    12: ("Sheshnag", "शेषनाग कालसर्प योग", "द्वादश-षष्ठ अक्ष — विदेशी संबंध, व्यय व गुप्त शत्रुओं से विजय"),
+}
+
+
+def compute_kaal_sarp_dosha(P, asc, planets=None):
+    \"\"\"
+    Exact 360-degree sidereal Kaal Sarp / Kaal Amrit Yoga & Bhanga (cancellation) engine.
+    - Checks exact longitudes of all 7 Grahas (Sun..Saturn) against the Rahu-Ketu axis.
+    - Distinguishes:
+      * Purna Kaal Sarp (all 7 in Ketu->Rahu arc, moving toward Rahu's mouth)
+      * Purna Kaal Amrit (all 7 in Rahu->Ketu arc, moving toward Ketu's tail)
+      * Anshik (Partial) Kaal Sarp / Kaal Amrit (6 of 7 hemmed, 1 planet outside -> Bhanga)
+      * Absent (5-2 or 4-3 split)
+    - Identifies classical Bhanga / mitigation factors (breaking planet, Lagna outside, Guru in Kendra, Vargottama/Exalted).
+    \"\"\"
+    la = int(asc // 30)
+    rahu_lon = P["Rahu"] % 360.0
+    ketu_lon = P["Ketu"] % 360.0
+    rahu_house = ((int(rahu_lon // 30) - la) % 12) + 1
+    ketu_house = ((int(ketu_lon // 30) - la) % 12) + 1
+
+    seven = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"]
+    arc_rahu_to_ketu = []  # 0 < (lon - rahu) % 360 < 180 -> moving toward Ketu (Kaal Amrit side)
+    arc_ketu_to_rahu = []  # 180 < (lon - rahu) % 360 < 360 -> moving toward Rahu (Kaal Sarp side)
+    exact_node_conj = []
+
+    for p_name in seven:
+        lon = P[p_name] % 360.0
+        dist_r = (lon - rahu_lon) % 360.0
+        dist_k = (lon - ketu_lon) % 360.0
+        if min(dist_r, 360.0 - dist_r) <= 3.0:
+            exact_node_conj.append(f"{p_name} conjunct Rahu ({min(dist_r, 360.0 - dist_r):.1f}°)")
+        elif min(dist_k, 360.0 - dist_k) <= 3.0:
+            exact_node_conj.append(f"{p_name} conjunct Ketu ({min(dist_k, 360.0 - dist_k):.1f}°)")
+        if dist_r < 180.0:
+            arc_rahu_to_ketu.append(p_name)
+        else:
+            arc_ketu_to_rahu.append(p_name)
+
+    asc_dist_r = (asc % 360.0 - rahu_lon) % 360.0
+    asc_in_ketu_to_rahu = (asc_dist_r >= 180.0)
+
+    n_ks = len(arc_ketu_to_rahu)
+    n_ka = len(arc_rahu_to_ketu)
+    ks_en, ks_hi, ks_theme_hi = KAAL_SARP_TYPES[rahu_house]
+
+    # Determine status
+    if n_ks == 7:
+        present = True
+        severity = "Purna (Full)"
+        variant = f"Purna {ks_en} Kaal Sarp Yoga"
+        variant_hi = f"पूर्ण {ks_hi}"
+        breaking_planets = []
+        hemmed_arc = "Ketu -> Rahu"
+        lagna_breaks = not asc_in_ketu_to_rahu
+    elif n_ka == 7:
+        present = True
+        severity = "Purna (Full — Kaal Amrit)"
+        variant = f"Purna {ks_en} Kaal Amrit Yoga"
+        variant_hi = f"पूर्ण {ks_en} काल-अमृत योग (आध्यात्मिक व रूपांतरणकारी)"
+        breaking_planets = []
+        hemmed_arc = "Rahu -> Ketu"
+        lagna_breaks = asc_in_ketu_to_rahu
+    elif n_ks == 6:
+        present = False  # Strictly broken in classical degree check, flagged as Anshik
+        severity = "Anshik (Partial — Bhanga by 1 Planet Outside)"
+        variant = f"Anshik {ks_en} Kaal Sarp Yoga (Broken by {arc_rahu_to_ketu[0]})"
+        variant_hi = f"आंशिक {ks_hi} ({arc_rahu_to_ketu[0]} द्वारा कालसर्प भंग)"
+        breaking_planets = list(arc_rahu_to_ketu)
+        hemmed_arc = "Ketu -> Rahu (6/7 planets)"
+        lagna_breaks = not asc_in_ketu_to_rahu
+    elif n_ka == 6:
+        present = False
+        severity = "Anshik (Partial Kaal Amrit — Bhanga by 1 Planet Outside)"
+        variant = f"Anshik {ks_en} Kaal Amrit Yoga (Broken by {arc_ketu_to_rahu[0]})"
+        variant_hi = f"आंशिक {ks_en} काल-अमृत योग ({arc_ketu_to_rahu[0]} द्वारा भंग)"
+        breaking_planets = list(arc_ketu_to_rahu)
+        hemmed_arc = "Rahu -> Ketu (6/7 planets)"
+        lagna_breaks = asc_in_ketu_to_rahu
+    else:
+        present = False
+        severity = "None (Absent)"
+        variant = "No Kaal Sarp / Kaal Amrit Dosha"
+        variant_hi = "कालसर्प दोष अनुपस्थित (पूर्णतः मुक्त)"
+        breaking_planets = arc_rahu_to_ketu if n_ks >= n_ka else arc_ketu_to_rahu
+        hemmed_arc = f"Balanced split ({n_ks} Ketu->Rahu vs {n_ka} Rahu->Ketu)"
+        lagna_breaks = False
+
+    # Classical Bhanga / Mitigation factors
+    mitigations = []
+    if breaking_planets and (n_ks == 6 or n_ka == 6):
+        bp = breaking_planets[0]
+        bp_lon = P[bp] % 360.0
+        sep_r = min((bp_lon - rahu_lon) % 360.0, (rahu_lon - bp_lon) % 360.0)
+        sep_k = min((bp_lon - ketu_lon) % 360.0, (ketu_lon - bp_lon) % 360.0)
+        mitigations.append(f"{bp} sits clearly outside the Rahu-Ketu axis (min {min(sep_r, sep_k):.1f}° outside) — breaks full Kaal Sarp (कालसर्प भंग)")
+    if lagna_breaks and (n_ks >= 6 or n_ka >= 6):
+        mitigations.append("Ascendant (Lagna) lies outside the hemmed arc — mitigates personal restriction")
+    jup_h = ((int(P["Jupiter"] // 30) - la) % 12) + 1
+    moon_s = int(P["Moon"] // 30)
+    jup_s = int(P["Jupiter"] // 30)
+    if jup_h in (1, 4, 7, 10) or ((jup_s - moon_s) % 12) in (0, 3, 6, 9):
+        mitigations.append("Jupiter in Kendra from Lagna/Moon (Gaja Kesari / Guru protection) strongly neutralizes Rahu-Ketu turbulence")
+    if planets:
+        varg_list = [k for k, v in planets.items() if v.get("vargottama")]
+        if len(varg_list) >= 2:
+            mitigations.append(f"Multiple Vargottama planets ({', '.join(varg_list)}) provide deep structural stability")
+    if exact_node_conj:
+        mitigations.append("Close nodal conjunction noted: " + "; ".join(exact_node_conj))
+
+    if n_ks == 7 or n_ka == 7:
+        summary_hi = (
+            f"{variant_hi} (राहु भाव {rahu_house}, केतु भाव {ketu_house}): सभी 7 ग्रह राहु-केतु अक्ष के एक ही ओर स्थित हैं। "
+            f"{ks_theme_hi}। ध्यान दें: बृहत् पाराशर होरा शास्त्र (BPHS) में इसे शाप नहीं माना गया है; यह तीव्र कर्म-केंद्रण व अचानक उत्थान का योग है। "
+            f"सरल सात्त्विक उपाय: सोमवार को शिव अभिषेक / 'ॐ नमः शिवाय' जप व शनिवार को हनुमान चालीसा।"
+        )
+    elif n_ks == 6 or n_ka == 6:
+        summary_hi = (
+            f"{variant_hi} (राहु भाव {rahu_house}, केतु भाव {ketu_house}): 6 ग्रह एक ओर हैं परंतु {breaking_planets[0]} राहु-केतु अक्ष के बाहर स्थित होकर "
+            f"पूर्ण कालसर्प दोष को भंग करता है। {ks_theme_hi}। भयभीत होने की कोई आवश्यकता नहीं; केवल सात्त्विक शिव-उपासना पर्याप्त है।"
+        )
+    else:
+        summary_hi = (
+            f"कालसर्प दोष नहीं है: ग्रह राहु-केतु अक्ष के दोनों ओर संतुलित रूप से वितरित हैं "
+            f"(केतु→राहु: {n_ks} ग्रह, राहु→केतु: {n_ka} ग्रह)।"
+        )
+
+    return {
+        "present_purna": present,
+        "present_anshik": (n_ks == 6 or n_ka == 6),
+        "severity": severity,
+        "variant": variant,
+        "variant_hi": variant_hi,
+        "rahu_house": rahu_house,
+        "ketu_house": ketu_house,
+        "planets_ketu_to_rahu_arc": arc_ketu_to_rahu,
+        "planets_rahu_to_ketu_arc": arc_rahu_to_ketu,
+        "breaking_planets_outside": breaking_planets,
+        "hemmed_arc": hemmed_arc,
+        "bhanga_and_mitigations": mitigations,
+        "classical_note": "Brihat Parashara Hora Shastra (BPHS) does not classify Kaal Sarp as a curse; modern Jyotish evaluates it for nodal axis intensity and karmic focus.",
+        "status_hi": summary_hi,
+    }
+
+
 def chart(p):
     dt, jd, P, retro, asc, speeds, lats = raw_chart(p)
     la = sign(asc)
     house = lambda l: (sign(l) - la) % 12 + 1
     sunrise_str = compute_local_sunrise(dt, p["lat"], p["lon"], p.get("tz", 5.5))
+    sunset_str = compute_local_sunset(dt, p["lat"], p["lon"], p.get("tz", 5.5))
     panchanga = compute_panchanga(dt, P, sunrise_str)
     chalit = compute_sripati_chalit(jd, p["lat"], p["lon"], P, la)
-    shadbala = compute_shadbala_and_avasthas(P, speeds, retro, asc, dt, sunrise_str)
+    shadbala = compute_shadbala_and_avasthas(P, speeds, retro, asc, dt, sunrise_str, jd=jd, sunset_str=sunset_str)
     sav = compute_ashtakavarga(P, asc)
     jaimini = compute_jaimini_system(P, asc)
     func_nature = compute_functional_nature_and_badhaka(la, P)
@@ -3840,6 +4045,7 @@ def chart(p):
         }
 
     mangal_info = mangal(P, asc)
+    kaal_sarp_info = compute_kaal_sarp_dosha(P, asc, planets)
     diagnostics = compute_life_diagnostics(P, asc, shadbala, sav, jaimini, func_nature, mangal_info, retro=retro)
     asc_sg = check_sandhi_and_gandanta(asc)
 
@@ -3876,6 +4082,7 @@ def chart(p):
         "graha_yuddha": wars,
         "yogas": yogas(P, asc),
         "mangal_dosha": mangal_info,
+        "kaal_sarp_dosha": kaal_sarp_info,
         "life_diagnostics_and_upayas": diagnostics,
         "dasha": dasha_tree(P["Moon"], dt),
         "yogini_dasha": compute_yogini_dasha(P["Moon"], dt),

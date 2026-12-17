@@ -2032,6 +2032,163 @@ def compute_life_diagnostics(P, asc, shadbala, sav, jaimini, func_nature, mangal
     }
 
 
+KAAL_SARP_TYPES = {
+    1:  ("Ananta", "अनंत कालसर्प योग", "लग्न-सप्तम अक्ष — व्यक्तित्व संघर्ष व जीवनसाथी/साझेदारी में उतार-चढ़ाव"),
+    2:  ("Kulik", "कुलिक कालसर्प योग", "द्वितीय-अष्टम अक्ष — वाणी, पारिवारिक धन व संचित संपत्ति में उतार-चढ़ाव"),
+    3:  ("Vasuki", "वासुकि कालसर्प योग", "तृतीय-नवम अक्ष — पराक्रम, भाई-बंधु व भाग्य में विलंब के बाद सफलता"),
+    4:  ("Shankhpal", "शंखपाल कालसर्प योग", "चतुर्थ-दशम अक्ष — गृह-सुख, माता व करियर में बड़े परिवर्तन"),
+    5:  ("Padma", "पद्म कालसर्प योग", "पंचम-एकादश अक्ष — शिक्षा, संतान, निवेश व मित्र-मंडली में परीक्षा"),
+    6:  ("Mahapadma", "महापद्म कालसर्प योग", "षष्ठ-द्वादश अक्ष — शत्रु/प्रतिस्पर्धा, स्वास्थ्य व व्यय में सतर्कता"),
+    7:  ("Takshak", "तक्षक कालसर्प योग", "सप्तम-लग्न अक्ष — दांपत्य/व्यापारिक साझेदारी व आत्म-अन्वेषण में तनाव-संतुलन"),
+    8:  ("Karkotak", "कर्कोटक कालसर्प योग", "अष्टम-द्वितीय अक्ष — आकस्मिक परिवर्तन, शोध व पैतृक संपत्ति में उतार-चढ़ाव"),
+    9:  ("Shankhachood", "शंखचूड़ कालसर्प योग", "नवम-तृतीय अक्ष — भाग्य, पिता व उच्च मार्गदर्शन में संघर्ष के बाद उत्थान"),
+    10: ("Ghatak", "घातक कालसर्प योग", "दशम-चतुर्थ अक्ष — कार्यक्षेत्र, पद-प्रतिष्ठा व घरेलू संतुलन में उच्च महत्वाकांक्षा"),
+    11: ("Vishdhar", "विषधर कालसर्प योग", "एकादश-पंचम अक्ष — आय, यात्रा व बड़े लक्ष्यों में अस्थिरता के बाद लाभ"),
+    12: ("Sheshnag", "शेषनाग कालसर्प योग", "द्वादश-षष्ठ अक्ष — विदेशी संबंध, व्यय व गुप्त शत्रुओं से विजय"),
+}
+
+
+def compute_kaal_sarp_dosha(P, asc, planets=None):
+    """
+    Exact 360-degree sidereal Kaal Sarp / Kaal Amrit Yoga & Bhanga (cancellation) engine.
+    - Checks exact longitudes of all 7 Grahas (Sun..Saturn) against the Rahu-Ketu axis.
+    - Distinguishes:
+      * Purna Kaal Sarp (all 7 in Ketu->Rahu arc, moving toward Rahu's mouth)
+      * Purna Kaal Amrit (all 7 in Rahu->Ketu arc, moving toward Ketu's tail)
+      * Anshik (Partial) Kaal Sarp / Kaal Amrit (6 of 7 hemmed, 1 planet outside -> Bhanga)
+      * Absent (5-2 or 4-3 split)
+    - Identifies classical Bhanga / mitigation factors (breaking planet, Lagna outside, Guru in Kendra, Vargottama/Exalted).
+    """
+    la = int(asc // 30)
+    rahu_lon = P["Rahu"] % 360.0
+    ketu_lon = P["Ketu"] % 360.0
+    rahu_house = ((int(rahu_lon // 30) - la) % 12) + 1
+    ketu_house = ((int(ketu_lon // 30) - la) % 12) + 1
+
+    seven = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"]
+    arc_rahu_to_ketu = []  # 0 < (lon - rahu) % 360 < 180 -> moving toward Ketu (Kaal Amrit side)
+    arc_ketu_to_rahu = []  # 180 < (lon - rahu) % 360 < 360 -> moving toward Rahu (Kaal Sarp side)
+    exact_node_conj = []
+
+    for p_name in seven:
+        lon = P[p_name] % 360.0
+        dist_r = (lon - rahu_lon) % 360.0
+        dist_k = (lon - ketu_lon) % 360.0
+        if min(dist_r, 360.0 - dist_r) <= 3.0:
+            exact_node_conj.append(f"{p_name} conjunct Rahu ({min(dist_r, 360.0 - dist_r):.1f}°)")
+        elif min(dist_k, 360.0 - dist_k) <= 3.0:
+            exact_node_conj.append(f"{p_name} conjunct Ketu ({min(dist_k, 360.0 - dist_k):.1f}°)")
+        if dist_r < 180.0:
+            arc_rahu_to_ketu.append(p_name)
+        else:
+            arc_ketu_to_rahu.append(p_name)
+
+    asc_dist_r = (asc % 360.0 - rahu_lon) % 360.0
+    asc_in_ketu_to_rahu = (asc_dist_r >= 180.0)
+
+    n_ks = len(arc_ketu_to_rahu)
+    n_ka = len(arc_rahu_to_ketu)
+    ks_en, ks_hi, ks_theme_hi = KAAL_SARP_TYPES[rahu_house]
+
+    # Determine status
+    if n_ks == 7:
+        present = True
+        severity = "Purna (Full)"
+        variant = f"Purna {ks_en} Kaal Sarp Yoga"
+        variant_hi = f"पूर्ण {ks_hi}"
+        breaking_planets = []
+        hemmed_arc = "Ketu -> Rahu"
+        lagna_breaks = not asc_in_ketu_to_rahu
+    elif n_ka == 7:
+        present = True
+        severity = "Purna (Full — Kaal Amrit)"
+        variant = f"Purna {ks_en} Kaal Amrit Yoga"
+        variant_hi = f"पूर्ण {ks_en} काल-अमृत योग (आध्यात्मिक व रूपांतरणकारी)"
+        breaking_planets = []
+        hemmed_arc = "Rahu -> Ketu"
+        lagna_breaks = asc_in_ketu_to_rahu
+    elif n_ks == 6:
+        present = False  # Strictly broken in classical degree check, flagged as Anshik
+        severity = "Anshik (Partial — Bhanga by 1 Planet Outside)"
+        variant = f"Anshik {ks_en} Kaal Sarp Yoga (Broken by {arc_rahu_to_ketu[0]})"
+        variant_hi = f"आंशिक {ks_hi} ({arc_rahu_to_ketu[0]} द्वारा कालसर्प भंग)"
+        breaking_planets = list(arc_rahu_to_ketu)
+        hemmed_arc = "Ketu -> Rahu (6/7 planets)"
+        lagna_breaks = not asc_in_ketu_to_rahu
+    elif n_ka == 6:
+        present = False
+        severity = "Anshik (Partial Kaal Amrit — Bhanga by 1 Planet Outside)"
+        variant = f"Anshik {ks_en} Kaal Amrit Yoga (Broken by {arc_ketu_to_rahu[0]})"
+        variant_hi = f"आंशिक {ks_en} काल-अमृत योग ({arc_ketu_to_rahu[0]} द्वारा भंग)"
+        breaking_planets = list(arc_ketu_to_rahu)
+        hemmed_arc = "Rahu -> Ketu (6/7 planets)"
+        lagna_breaks = asc_in_ketu_to_rahu
+    else:
+        present = False
+        severity = "None (Absent)"
+        variant = "No Kaal Sarp / Kaal Amrit Dosha"
+        variant_hi = "कालसर्प दोष अनुपस्थित (पूर्णतः मुक्त)"
+        breaking_planets = arc_rahu_to_ketu if n_ks >= n_ka else arc_ketu_to_rahu
+        hemmed_arc = f"Balanced split ({n_ks} Ketu->Rahu vs {n_ka} Rahu->Ketu)"
+        lagna_breaks = False
+
+    # Classical Bhanga / Mitigation factors
+    mitigations = []
+    if breaking_planets and (n_ks == 6 or n_ka == 6):
+        bp = breaking_planets[0]
+        bp_lon = P[bp] % 360.0
+        sep_r = min((bp_lon - rahu_lon) % 360.0, (rahu_lon - bp_lon) % 360.0)
+        sep_k = min((bp_lon - ketu_lon) % 360.0, (ketu_lon - bp_lon) % 360.0)
+        mitigations.append(f"{bp} sits clearly outside the Rahu-Ketu axis (min {min(sep_r, sep_k):.1f}° outside) — breaks full Kaal Sarp (कालसर्प भंग)")
+    if lagna_breaks and (n_ks >= 6 or n_ka >= 6):
+        mitigations.append("Ascendant (Lagna) lies outside the hemmed arc — mitigates personal restriction")
+    jup_h = ((int(P["Jupiter"] // 30) - la) % 12) + 1
+    moon_s = int(P["Moon"] // 30)
+    jup_s = int(P["Jupiter"] // 30)
+    if jup_h in (1, 4, 7, 10) or ((jup_s - moon_s) % 12) in (0, 3, 6, 9):
+        mitigations.append("Jupiter in Kendra from Lagna/Moon (Gaja Kesari / Guru protection) strongly neutralizes Rahu-Ketu turbulence")
+    if planets:
+        varg_list = [k for k, v in planets.items() if v.get("vargottama")]
+        if len(varg_list) >= 2:
+            mitigations.append(f"Multiple Vargottama planets ({', '.join(varg_list)}) provide deep structural stability")
+    if exact_node_conj:
+        mitigations.append("Close nodal conjunction noted: " + "; ".join(exact_node_conj))
+
+    if n_ks == 7 or n_ka == 7:
+        summary_hi = (
+            f"{variant_hi} (राहु भाव {rahu_house}, केतु भाव {ketu_house}): सभी 7 ग्रह राहु-केतु अक्ष के एक ही ओर स्थित हैं। "
+            f"{ks_theme_hi}। ध्यान दें: बृहत् पाराशर होरा शास्त्र (BPHS) में इसे शाप नहीं माना गया है; यह तीव्र कर्म-केंद्रण व अचानक उत्थान का योग है। "
+            f"सरल सात्त्विक उपाय: सोमवार को शिव अभिषेक / 'ॐ नमः शिवाय' जप व शनिवार को हनुमान चालीसा।"
+        )
+    elif n_ks == 6 or n_ka == 6:
+        summary_hi = (
+            f"{variant_hi} (राहु भाव {rahu_house}, केतु भाव {ketu_house}): 6 ग्रह एक ओर हैं परंतु {breaking_planets[0]} राहु-केतु अक्ष के बाहर स्थित होकर "
+            f"पूर्ण कालसर्प दोष को भंग करता है। {ks_theme_hi}। भयभीत होने की कोई आवश्यकता नहीं; केवल सात्त्विक शिव-उपासना पर्याप्त है।"
+        )
+    else:
+        summary_hi = (
+            f"कालसर्प दोष नहीं है: ग्रह राहु-केतु अक्ष के दोनों ओर संतुलित रूप से वितरित हैं "
+            f"(केतु→राहु: {n_ks} ग्रह, राहु→केतु: {n_ka} ग्रह)।"
+        )
+
+    return {
+        "present_purna": present,
+        "present_anshik": (n_ks == 6 or n_ka == 6),
+        "severity": severity,
+        "variant": variant,
+        "variant_hi": variant_hi,
+        "rahu_house": rahu_house,
+        "ketu_house": ketu_house,
+        "planets_ketu_to_rahu_arc": arc_ketu_to_rahu,
+        "planets_rahu_to_ketu_arc": arc_rahu_to_ketu,
+        "breaking_planets_outside": breaking_planets,
+        "hemmed_arc": hemmed_arc,
+        "bhanga_and_mitigations": mitigations,
+        "classical_note": "Brihat Parashara Hora Shastra (BPHS) does not classify Kaal Sarp as a curse; modern Jyotish evaluates it for nodal axis intensity and karmic focus.",
+        "status_hi": summary_hi,
+    }
+
+
 def chart(p):
     dt, jd, P, retro, asc, speeds, lats = raw_chart(p)
     la = sign(asc)
@@ -2109,6 +2266,7 @@ def chart(p):
         }
 
     mangal_info = mangal(P, asc)
+    kaal_sarp_info = compute_kaal_sarp_dosha(P, asc, planets)
     diagnostics = compute_life_diagnostics(P, asc, shadbala, sav, jaimini, func_nature, mangal_info, retro=retro)
     asc_sg = check_sandhi_and_gandanta(asc)
 
@@ -2145,6 +2303,7 @@ def chart(p):
         "graha_yuddha": wars,
         "yogas": yogas(P, asc),
         "mangal_dosha": mangal_info,
+        "kaal_sarp_dosha": kaal_sarp_info,
         "life_diagnostics_and_upayas": diagnostics,
         "dasha": dasha_tree(P["Moon"], dt),
         "yogini_dasha": compute_yogini_dasha(P["Moon"], dt),
