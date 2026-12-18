@@ -1,7 +1,7 @@
 <div align="center">
 
-# 🕉️ Astro DevAish Master Suite (`v2.0.0`)
-### Authentic Classical Indian Vedic Astrology (Jyotish Shastra), Ganita Astronomy & 12-Pillar Vedic Anka-Jyotish (Numerology) AI Agent Skills + Global CLI
+# 🕉️ Astro DevAish Master Suite (`v3.0.0`)
+### Authentic Classical Indian Vedic Astrology (Jyotish Shastra), Full Dosha & Couple Matching Parihara Engine, Daily Panchang & 12-Pillar Vedic Anka-Jyotish AI Agent Skills + Global CLI
 
 [![GitHub Stars](https://img.shields.io/github/stars/DevendraKhati/astro-devaish-suite?style=for-the-badge&logo=github&color=f59e0b)](https://github.com/DevendraKhati/astro-devaish-suite/stargazers)
 [![GitHub Forks](https://img.shields.io/github/forks/DevendraKhati/astro-devaish-suite?style=for-the-badge&logo=github&color=3b82f6)](https://github.com/DevendraKhati/astro-devaish-suite/network/members)
@@ -9,7 +9,7 @@
 [![Swiss Ephemeris](https://img.shields.io/badge/Ephemeris-Swiss%20Ephemeris%20(NASA%20JPL)-8b5cf6?style=for-the-badge)](https://www.astro.com/swisseph/)
 [![AI Skills](https://img.shields.io/badge/AI%20Agent%20Skills-Gemini%20%7C%20Claude%20%7C%20Cursor-ec4899?style=for-the-badge)](https://github.com/DevendraKhati/astro-devaish-suite/tree/main/dist)
 
-**If you use these Vedic Astrology & Numerology AI Skills or Python engines, please click the ⭐ Star button at the top-right of [DevendraKhati/astro-devaish-suite](https://github.com/DevendraKhati/astro-devaish-suite) to support the project and get future Shastric updates!**
+**If you use these Vedic Astrology, Daily Panchang, Couple Matching & Numerology AI Skills or Python engines, please click the ⭐ Star button at the top-right of [DevendraKhati/astro-devaish-suite](https://github.com/DevendraKhati/astro-devaish-suite) to support the project and get future Shastric updates!**
 
 [⭐ **Star This Repo on GitHub**](https://github.com/DevendraKhati/astro-devaish-suite) · [📦 **Download `.skill` Files**](./dist/) · [🚀 **1-Command Install**](#-step-2-install-in-1-command-gemini--claude--global-cli) · [📖 **12 Vedic Numerology Pillars**](#part-ii-all-12-pillars-of-vedic-anka-jyotish-vedic-numerology--numerologypy)
 
@@ -21,22 +21,27 @@
 
 > **[👉 Click Here to Star `DevendraKhati/astro-devaish-suite` on GitHub](https://github.com/DevendraKhati/astro-devaish-suite)**
 >
-> Building an authentic, non-commercialized **Classical Sanskrit Shastra + NASA JPL Swiss Ephemeris + 12-Pillar Indian Anka-Jyotish** engine takes deep research across *Brihat Parashara Hora Shastra (BPHS)*, *Surya Siddhanta*, *Phaladeepika*, *Jaimini Sutras*, *Prasna Marga*, *Muhurta Chintamani*, and *Katapayadi Sankhya*.
+> Building an authentic, classical **Sanskrit Shastra + NASA JPL Swiss Ephemeris + Daily Panchang + Couple Matching Parihara + 12-Pillar Indian Anka-Jyotish** engine takes deep research across *Brihat Parashara Hora Shastra (BPHS)*, *Surya Siddhanta*, *Phaladeepika*, *Jaimini Sutras*, *Prasna Marga*, *Muhurta Chintamani*, and *Katapayadi Sankhya*.
 >
 > **Before installing or downloading the `.skill` packages, please drop a ⭐ Star on this repository!** Starring also bookmarks the repo in your GitHub account so you can easily pull updates in any cloud workspace or AI agent session.
 
 ---
 
-## 🔍 Why `astro-devaish-suite`? (What Makes It Different)
+## 🔍 Why `astro-devaish-suite` v3.0? (What's Inside)
 
-Most astrology and numerology scripts or LLM prompts hallucinate planetary positions, mix up Western Lo Shu grids with Indian Vedic grids, or falsely cancel severe Manglik placements. **`astro-devaish-suite`** solves this with **deterministic Python engines** (`jyotish.py`, `numerology.py`, `astro_devaish.py`) and **4 ready-to-use AI Agent Skills**:
+Most astrology and numerology scripts hallucinate planetary positions, mix up Western Lo Shu grids with Indian Vedic grids, use broken Vashya/Gana tables, or falsely cancel severe Manglik placements. **`astro-devaish-suite` v3.0** solves this with **deterministic Python engines** (`jyotish.py`, `numerology.py`, `panchang.py`, `astro_devaish.py`, plus zero-dependency standalone `astro_devaish_gem.py`) and **4 ready-to-use AI Agent Skills**:
+
+- **Full Natal Dosha Suite & Kaal Sarp/Amrit:** Strict Parashari Mangal Dosha, exact 360° Kaal Sarp / Kaal Amrit (all 12 types, Purna/Anshik, Udita/Anudita + Bhanga), Pitra, Gandmool (Pada 1–4 table), Kemadruma + Bhanga, Guru Chandal, Surya/Chandra Grahan, Shrapit, Vish Yoga vs Punarphoo Aspect, Angarak, and Shakata + Bhanga.
+- **Couple Matching Dosha & Parihara Engine (`--match`):** Exact 36-Guna Ashtakoota (authentic 5×5 Vashya matrix & Muhurta Chintamani Gana asymmetry) + Nadi/Bhakoot/Gana/Mangal Cross-Cancellations + Rajju, Vedha, Mahendra, Stree Deergha + D1/D9 Synastry.
+- **Dedicated Daily Panchang & Muhurta (`panchang.py` / `--panchang`):** Upper-limb Sunrise/Sunset with refraction, exact Amavasya-to-Amavasya Amanta/Purnimanta/Adhika Masa, Chaitra Shukla 1 Vikram/Shaka Samvat, Lunar Ritu, Tithi/Nakshatra/Yoga/Karana end times, Bhadra Vaas (Swarga/Patala/Prithvi), Panchaka, Sarvartha Siddhi, Rahu/Yamaganda/Gulika Kaal, Day/Night Choghadiya, and personalized Tara/Chandra Bala.
+- **Shastric Ratna-Vigyan & Numerology Upgrades:** Full Trikona (`1L/5L/9L`) vs Forbidden Gemstone Logic, Honorific-aware Name Audit, Schwa-aware Katapayadi, Calendar-exact Dashas, Kua 2000+/5 rules, and Mobile Number Numerology Audit (`--mobile`).
 
 | Skill Package (`.skill`) | Purpose & Best Use Case | Direct Download |
 |---|---|---|
-| **`astro-devaish-suite.skill`** | **Combined Master Skill:** Full Parashari + Jaimini + KP + 337 SAV + All 12 Vedic Numerology Pillars + **Graha-Anka Birth Chart Cross-Verification** + Unified 3-Clock Timing. | [`dist/astro-devaish-suite.skill`](./dist/astro-devaish-suite.skill) |
-| **`vedic-jyotish.skill`** | **Pure Classical Vedic Astrology & Ganita Astronomy:** D1–D60 Shodashavarga, Sunrise Vedic Vara, Sripati Bhava Chalit, Shadbala, Ishta/Kashta, 3-Tier Avasthas, Strict Parashari Mangal Dosha, 337 SAV/BAV, Jaimini Karakas/Arudhas & BPHS Ch. 84–97 Sattvika Upayas. | [`dist/vedic-jyotish.skill`](./dist/vedic-jyotish.skill) |
-| **`vedic-numerology.skill`** | **Authentic Indian Vedic Anka-Jyotish & Comparative Numerology:** Century-Free Vedic Surya Grid (`3-1-9 / 6-7-5 / 2-8-4`), 37 Vedic Grid Yogas, 81 Driver–Conductor Combinations & Bridge Number, Age-35 Rule, 45-Year Vedic Dasha + Weekday Varshaphal, 10–52 Chaldean Name Audit, Katapayadi & Svara Shastra. | [`dist/vedic-numerology.skill`](./dist/vedic-numerology.skill) |
-| **`jyotish-suite.skill`** | **Drop-in Upgraded Suite:** Backward-compatible `jyotish-suite` skill upgraded with all `v2.0` Astro DevAish engines. | [`dist/jyotish-suite.skill`](./dist/jyotish-suite.skill) |
+| **`astro-devaish-suite.skill`** | **Combined Master Skill (v3.0):** Full Parashari + Jaimini + KP + Natal Dosha Suite + Couple Matching Parihara + Daily Panchang + 337 SAV + All 12 Vedic Numerology Pillars + Mobile Audit + **Graha-Anka Cross-Verification**. | [`dist/astro-devaish-suite.skill`](./dist/astro-devaish-suite.skill) |
+| **`vedic-jyotish.skill`** | **Pure Classical Vedic Astrology, Doshas, Matching & Panchang:** D1–D60, Sunrise Vara, Sripati Bhava Chalit, 7-Varga Shadbala, Avasthas, Strict Mangal + Kaal Sarp + Natal Doshas, Couple Matching Parihara, Daily Panchang, Ratna-Vigyan & BPHS Upayas. | [`dist/vedic-jyotish.skill`](./dist/vedic-jyotish.skill) |
+| **`vedic-numerology.skill`** | **Authentic Indian Vedic Anka-Jyotish:** Century-Free Vedic Surya Grid (`3-1-9`), 37 Vedic Yogas, 81 Driver–Conductor Pairs & Bridge, Age-35 Rule, Calendar-Exact 45-Yr Vedic Dasha, Honorific-Aware Name Audit, Schwa-Aware Katapayadi, Kua 2000+/5 & Mobile Audit. | [`dist/vedic-numerology.skill`](./dist/vedic-numerology.skill) |
+| **`jyotish-suite.skill`** | **Drop-in Upgraded Suite:** Backward-compatible `jyotish-suite` skill upgraded with all `v3.0` Astro DevAish engines. | [`dist/jyotish-suite.skill`](./dist/jyotish-suite.skill) |
 
 ---
 

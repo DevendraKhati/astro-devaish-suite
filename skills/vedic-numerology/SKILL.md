@@ -120,31 +120,30 @@ astro-devaish \
   - **25 Classical 2-Number Graha-Anka Yogas:** Including both auspicious yogas (`1-3` Guru-Aditya, `1-9` Aditya-Kuja, `3-9` Guru-Mangal, `1-5` Budhaditya, `3-5` Saraswati-Vidya, `5-6` Lakshmi-Vyapara, `2-3` Gajakesari, `4-5` Chatura-Tech, `3-7` Prana-Pragya, `6-8` Sthira-Sampada) and karmic testing yogas (`1-8` Surya-Shani Sangharsha, `2-8` Chandra-Shani Vish-Tapasya, `4-8` Rahu-Shani Shrama-Tantra, `8-9` Shani-Mangal Dhairya-Shakti, `2-4` Kalpana-Vistara, `2-7` Antardrishti).
 
 ### 8. 45-Year Vedic Numerology Dasha + Weekday-Linked Annual Dasha (`vedic_45yr_dasha`)
-- **45-Year Mahadasha Cycle ($\sum_{n=1}^{9} n = 45\text{ years}$):**
-  - Begins at birth from the native's **Mulank** number.
-  - Each Graha-Anka $N$ rules for **$N$ years** ($1\text{ Sun}=1\text{y}, 2\text{ Moon}=2\text{y}, 3\text{ Jupiter}=3\text{y}, 4\text{ Rahu}=4\text{y}, 5\text{ Mercury}=5\text{y}, 6\text{ Venus}=6\text{y}, 7\text{ Ketu}=7\text{y}, 8\text{ Saturn}=8\text{y}, 9\text{ Mars}=9\text{y}$) in ascending cyclic order $M \rightarrow (M \bmod 9)+1 \dots$
-  - Includes proportional **Antardashas** ($\frac{M \times A}{45}\text{ years}$) with exact start and end dates.
+- **45-Year Mahadasha Cycle ($\sum_{n=1}^{9} n = 45\text{ years}$ — Exact Birthday-to-Birthday Stepping):**
+  - Begins at birth from the native's **Mulank** number and advances strictly on exact calendar birthdays (zero leap-year truncation drift). For pre-sunrise births, also outputs `savana_sunrise_alternative_dasha`.
+  - Each Graha-Anka $N$ rules for **$N$ years** ($1\text{ Sun}=1\text{y} \dots 9\text{ Mars}=9\text{y}$) in ascending cyclic order with proportional **Antardashas** ($\frac{M \times A}{45}$).
 - **Weekday-Linked Annual Dasha (*Varsha Dasha*):**
   - Runs from birthday to birthday each year:
     $$\text{Vedic Annual Dasha} = \text{reduce}\big(\text{Day} + \text{Month} + (\text{Target Year} \bmod 100) + \text{Birthday Weekday Anka}\big)$$
     where Sunday $=1$, Monday $=2$, Tuesday $=9$, Wednesday $=5$, Thursday $=3$, Friday $=6$, Saturday $=8$.
 
-### 9. First Name vs Full Name Audit with 10–52 Chaldean Compounds (`name_audit_chaldean_10_52`)
-- Always audit **First Name** (personal/social call vibration) and **Full Name** (official signature/destiny vibration) separately!
-- Interpret the exact **Chaldean Compound Number ($10–52$)** for both First Name and Full Name (e.g., `24` *Love, Money & Patronage* vs `26/35` *Partnerships Caution* or `19` *Prince of Heaven* or `23` *Royal Star of the Lion*).
-- Provide pragmatic, non-destructive guidance (when to emphasize First Name vs Full Name in daily call, signature, or professional branding without changing legal documents unnecessarily).
+### 9. Honorific-Aware First vs Full Name Audit (`name_audit_chaldean_10_52`) & Mobile Number Audit (`mobile_number_audit`)
+- Automatically strips honorific prefixes (`Dr, Dr., Er, CA, Mr, Mrs, Ms, Kumari, Shri, Smt, Chiranjiwi, Sardar, Master`) before auditing the true **First Name** vs **Full Legal Name**, while separately evaluating `titled_full_name_audit` when a title is present.
+- Interprets the exact **Chaldean Compound Number ($10–52$)** with pragmatic, non-destructive signature/branding guidance.
+- **Built-in Mobile Number Numerology Audit (`--mobile`):** Strips `+91`/leading `0`, computes 10-digit compound/root and last-4-digit vibration, flags digit overloads (`3x..7x+`), detects classical friction pairs (`18/81, 28/82, 48/84, 24/42, 63/36`, etc.) vs auspicious pairs (`19/91, 15/51, 35/53, 56/65`, etc.), and recommends friendly total targets.
 
-### 10. Katapayadi Sankhya & Svara Shastra / Avakahada Phonetics (`katapayadi_and_svara`)
-- **Katapayadi Sankhya:** Encodes the name's Sanskrit consonants into digits ($ka\text{-group } 1–9,0$; $ta\text{-group } 1–9,0$; $pa\text{-group } 1–5$; $ya\text{-group } 1–8$), applies the conjunct rule (*"मिश्रिते तु परो हल् स्यात्"*) and right-to-left reversal (*"अङ्कानां वामतो गतिः"*), and computes the **Katapayadi Nama-Anka ($\bmod 9$)** and **Katapayadi Rashi ($\bmod 12$)**.
+### 10. Schwa-Aware Katapayadi Sankhya & Svara Shastra / Avakahada Phonetics (`katapayadi_and_svara`)
+- **Schwa-Aware Katapayadi Sankhya:** Strips honorific prefixes, preserves internal schwa-bearing consonants in Indian Roman names (only collapsing true Sanskrit onset clusters like `nd, pr, st, tr, vy`), applies right-to-left reversal (*"अङ्कानां वामतो गतिः"*), and computes **Katapayadi Nama-Anka ($\bmod 9$)** and **Katapayadi Rashi ($\bmod 12$)**.
 - **Svara Shastra & Avakahada:** Maps the opening vowel (*Svara*) to its **Pancha-Tatva** element and the opening syllable (*Adya-Akshara*) to its **Nakshatra, Rashi, and Ruling Graha**.
 
-### 11. Comparative Lo Shu Grid (`4-9-2 / 3-5-7 / 8-1-6`) & Over-Repetition Diagnostics (`1x/2x/3x/4x+`)
-- Render the full-date Lo Shu Grid side-by-side with the Century-Free Vedic Surya Grid so the user sees why the two systems differ.
-- Evaluate all **8 Lo Shu Planes of Expression** (Mental, Emotional, Practical, Thought, Will, Action, Golden Rajyog `4-5-6`, Silver Rajat Yog `2-5-8`) and **Kua Number**.
-- **Over-Repetition Rules (`repetition_diagnostics`):** Explicitly diagnose every digit's frequency (`0x` Missing, `1x` Balanced, `2x` Strong, `3x` Excessive/Volatile, `4x+` Extreme Over-Concentration) with non-commercial behavioral and elemental remedies.
+### 11. Comparative Lo Shu Grid (`4-9-2 / 3-5-7 / 8-1-6`), Authentic Kua (2000+ & Kua-5) & Over-Repetition Diagnostics
+- Renders the full-date Lo Shu Grid side-by-side with the Century-Free Vedic Surya Grid.
+- Evaluates all **8 Lo Shu Planes of Expression** and **Kua Number** using authentic **post-2000 formulas** (`9 - y_sum` male, `6 + y_sum` female) and **Kua 5 replacement** (`2` male, `8` female).
+- **Over-Repetition Rules (`repetition_diagnostics`):** Explicitly diagnoses `0x, 1x, 2x, 3x, 4x+` frequencies with behavioral and elemental remedies.
 
 ### 12. Pythagorean Core, 4 Life Pinnacles/Challenges & Personal Year/Months
-- Report **Pythagorean Expression, Soul Urge (Heart's Desire), and Personality Numbers**, the **4 Life Pinnacles & 4 Challenges** with exact age spans, and the **4-Year Personal Year Forecast + 12 Personal Months**.
+- Reports **Pythagorean Expression, Soul Urge (Heart's Desire), and Personality Numbers**, the **4 Life Pinnacles & 4 Challenges** with exact age spans, and the **4-Year Personal Year Forecast + 12 Personal Months**.
 
 ---
 

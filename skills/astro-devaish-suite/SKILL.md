@@ -1,11 +1,11 @@
 ---
 name: astro-devaish-suite
-description: Combined Master Vedic Jyotish (Parashari, Jaimini, KP, Ashtakavarga & Ganita Skandha) + Authentic Indian Vedic Anka-Jyotish (Numerology, Katapayadi & Svara Shastra) skill with Astro DevAish branding. Integrates D1-D60 Shodashavarga, Sripati Bhava Chalit, Shadbala, Ishta/Kashta Phala, Avasthas, strict Parashari Mangal Dosha, 337 SAV/BAV, Century-Free Vedic Surya Grid (3-1-9/6-7-5/2-8-4), 37 Vedic Yogas, 81 Driver-Conductor combinations, 45-Year Vedic Dasha, First vs Full Name 10-52 Chaldean compounds, Graha-Anka Natal Chart Cross-Verification, and Unified Dasha + Transit + Personal Year Timing. Generates Astro DevAish Hindi (Devanagari) PDF reports in 8-Page (Default), 12-Page (Extended), and Full (16-20 Pages Master) modes.
+description: Combined Master Vedic Jyotish (Parashari, Jaimini, KP, Ashtakavarga, Full Natal Dosha Suite, Kaal Sarp/Amrit, Couple Matching & Parihara, Daily Panchang & Muhurta) + Authentic Indian Vedic Anka-Jyotish (Numerology, Schwa-Aware Katapayadi, Svara Shastra & Mobile Number Audit) skill with Astro DevAish branding. Integrates D1-D60 Shodashavarga, Sripati Bhava Chalit, authentic 7-Varga BPHS Shadbala, Ishta/Kashta Phala, Avasthas, strict Parashari Mangal Dosha, Kaal Sarp/Amrit + Bhanga, Pitra/Gandmool/Kemadruma/Guru-Chandal/Grahan/Shrapit/Vish-Punarphoo/Angarak/Shakata Doshas, 36-Guna Ashtakoota + Nadi/Bhakoot/Gana/Mangal Parihara + Rajju/Vedha/D9 Synastry, Daily Panchang (Sunrise/Sunset, Tithi/Nakshatra/Yoga/Karana end times, Rahu Kaal, Choghadiya, Bhadra Vaas, Tara/Chandra Bala), Shastric Trikona Ratna-Vigyan Matrix, 337 SAV/BAV, Century-Free Vedic Surya Grid, 37 Vedic Yogas, 81 Driver-Conductor combinations, calendar-exact 45-Year Vedic Dasha, Honorific-aware Name Audit, and Mobile Number Audit. Generates Astro DevAish Hindi (Devanagari) PDF reports in 8-Page (Default), 12-Page (Extended), and Full (16-20 Pages Master) modes.
 ---
 
-# Astro DevAish Master Suite (`astro-devaish-suite`) — Unified Classical Vedic Jyotish + Vedic Anka-Jyotish
+# Astro DevAish Master Suite (`astro-devaish-suite`) — Unified Classical Vedic Jyotish, Daily Panchang, Couple Matching & Vedic Anka-Jyotish
 
-This master skill integrates **`vedic-jyotish`** (Parashari, Jaimini, KP, Ashtakavarga, Shadbala, Avasthas, D1–D60 & Ganita Astronomy) and **`vedic-numerology`** (All 12 Vedic Anka-Jyotish Pillars: Century-Free Vedic Surya Grid `3-1-9 / 6-7-5 / 2-8-4`, 37 Vedic Yogas, 81 Driver–Conductor Matrix & Bridge Number, 45-Year Vedic Dasha + Weekday-Linked Varshaphal, First vs Full Name 10–52 Chaldean Compounds, Katapayadi & Svara Shastra, and Lo Shu Over-Repetition Diagnostics) into a single, cross-verified synthesis engine.
+This master skill integrates **`vedic-jyotish`** (Parashari, Jaimini, KP, Ashtakavarga, authentic 7-Varga Shadbala, Avasthas, D1–D60, **Full Natal Dosha Suite**, **Kaal Sarp/Amrit**, **Couple Matching & Parihara Engine**, **Daily Panchang & Muhurta**, and **Shastric Ratna-Vigyan Matrix**) and **`vedic-numerology`** (All 12 Vedic Anka-Jyotish Pillars + **Mobile Number Audit**, Honorific-Aware Name Audit, Schwa-Aware Katapayadi & Calendar-Exact 45-Year Dasha) into a single, cross-verified synthesis engine.
 
 ---
 
@@ -18,59 +18,73 @@ Unless the user explicitly requests a different format or language:
    - **8-Page A4 Portrait PDF Report (`पृष्ठ X / 8`)** — Standard Default when page count is not specified.
    - **12-Page A4 Portrait PDF Report (`पृष्ठ X / 12`)** — Extended Deep-Dive Mode.
    - **Full Report (`16–20 Pages` Master Edition — `पृष्ठ X / N`)** — Complete Shastric + Anka-Jyotish Master Edition.
-4. **Mandatory Devanagari Font Embedding:** Always embed `/home/antigravity/.local/share/fonts/NotoSansDevanagari_0.woff2` as a base64 `@font-face` data URI inside the HTML before compiling via headless Chrome (`google-chrome --headless --disable-gpu --no-sandbox --no-pdf-header-footer --print-to-pdf=...`) so Hindi text never renders as tofu boxes (`[][]`). Visually verify rendered pages with `pdftoppm -png -r 150` + `view_file`.
+4. **Mandatory Devanagari Font Embedding:** Always embed `/home/antigravity/.local/share/fonts/NotoSansDevanagari_0.woff2` (or system `Noto Sans Devanagari`) inside the HTML before compiling via headless Chrome (`google-chrome --headless=new --disable-gpu --no-sandbox --no-pdf-header-footer --print-to-pdf=...`) so Hindi text never renders as tofu boxes (`[][]`). Visually verify rendered pages with `pdftoppm -png -r 110` + `view_file`.
 5. **No Marketing or Meta Labels:** Keep predictions direct, honest, and scripturally accurate, but **NEVER** print meta-labels like `(बिना शुगरकोटिंग)` or `(No-Sugarcoating)` anywhere in the title, header, footer, or body.
 
 ---
 
-## 2. Unified Computation Pipeline (`astro-devaish` / `vedic-jyotish` + `vedic-numerology` — Accessible from Any Directory)
+## 2. Unified Computation Pipeline (`astro-devaish`, `vedic-jyotish`, `vedic-numerology`, `panchang`)
 
-All commands are installed globally on `PATH` (`astro-devaish`, `vedic-jyotish`, `vedic-numerology`, `jyotish`, `numerology`) and bundled in `/home/antigravity/.gemini/skills/astro-devaish-suite/scripts/`. You can run the unified pipeline from **any working directory**:
+All commands are available on `PATH` and bundled in `scripts/` (plus zero-dependency standalone `scripts/astro_devaish_gem.py`):
 
 ```bash
-# Option A: Single Unified Master Command from ANY directory (automatically computes Chart + True Local Sunrise + Dasha + Transits + All 12 Vedic Numerology Pillars + Graha-Anka Chart Cross-Verification)
+# Option A: Single Unified Master Command (Chart + All Natal Doshas + Kaal Sarp + Dasha + 4-Yr Transits + 12-Pillar Numerology + Mobile Audit + Personalized Daily Panchang)
 astro-devaish \
-  --name "Chandan Singh Bisht" \
-  --dob 1995-08-26 \
-  --tob 22:35 \
-  --lat 29.2183 \
-  --lon 79.5130 \
-  --place "Haldwani" \
-  --gender male > master.json
+  --name "Mayank Singh Khati" \
+  --dob 2000-07-05 \
+  --tob 21:20 \
+  --lat 26.8467 \
+  --lon 80.9462 \
+  --place "Lucknow, Uttar Pradesh" \
+  --gender male [--mobile "9876543210"] > master.json
 
-# Option B: Step-by-Step Global CLI Commands
-vedic-jyotish chart --name "Chandan Singh Bisht" --dob 1995-08-26 --tob 22:35 --lat 29.2183 --lon 79.5130 > chart.json
-vedic-jyotish dasha --dob 1995-08-26 --tob 22:35 --lat 29.2183 --lon 79.5130 --at 2026-11-25 > dasha.json
-vedic-jyotish transit --dob 1995-08-26 --tob 22:35 --lat 29.2183 --lon 79.5130 --from 2026-01-01 --years 4 > transit.json
-vedic-numerology --name "Chandan Singh Bisht" --dob 1995-08-26 --tob 22:35 --sunrise 05:56 --gender male --chart-json chart.json > numerology.json
+# Option B: Standalone Daily Panchang & Muhurta (with optional Tara Bala & Chandra Bala)
+astro-devaish --panchang --at 2026-12-18 --lat 26.8467 --lon 80.9462 --place "Lucknow" \
+  --janma-rashi Leo --janma-nakshatra "Purva Phalguni" > panchang.json
+
+# Option C: Full Couple Matching Dosha & Parihara Engine (36-Guna + Nadi/Bhakoot/Gana/Mangal Cancellations + Rajju/Vedha + D9 Synastry)
+astro-devaish --match --bride bride.json --groom groom.json > match.json
+
+# Option D: Step-by-Step Global CLI Commands
+vedic-jyotish chart --name "Mayank Singh Khati" --dob 2000-07-05 --tob 21:20 --lat 26.8467 --lon 80.9462 > chart.json
+vedic-jyotish match --a bride.json --b groom.json > match.json
+vedic-numerology --name "Mayank Singh Khati" --dob 2000-07-05 --tob 21:20 --sunrise 05:17 --gender male --chart-json chart.json > numerology.json
+panchang --date 2026-12-18 --lat 26.8467 --lon 80.9462 --place "Lucknow" > panchang.json
 ```
 
 ---
 
-## 3. Master Synthesis Rules (Where Jyotish & Anka-Jyotish Meet)
+## 3. Master Synthesis Rules (Where Jyotish, Doshas, Panchang & Anka-Jyotish Meet)
 
 ### A. Graha-Anka Birth Chart Cross-Verification (`graha_anka_chart_synergy`)
 Never interpret a Mulank or Bhagyank number in isolation when a birth chart is available:
 - **Mulank (Driver) & Bhagyank (Conductor) Rulers Verified in D1/D9/SAV:**
   - Look up `graha_anka_chart_synergy.mulank_chart_synergy` and `bhagyank_chart_synergy`.
-  - Check the ruling planet's **D1 House, Sign, Dignity (Exalted/Own/Vargottama/Debilitated), D9 Navamsa Dignity, Shadbala Ratio, and House SAV Bindus**.
-  - *Example:* A native with **Mulank 8 (Saturn)** whose natal Saturn is **Own-Sign & Vargottama in the 11th House (Aquarius)** with high Shadbala experiences Saturn's institutional endurance, technical depth, and long-term gains ($11\text{th}$ house) at a much higher octave than someone whose Saturn is debilitated in the 1st/8th/12th house. Conversely, if **Bhagyank 4 (Rahu)** sits in the **7th House (Libra)**, the post-Age-35 Bhagyank phase strongly activates partnerships, public/client interactions, and unconventional career expansion, while requiring strict written clarity in agreements.
+  - Check the ruling planet's **D1 House, Sign, Dignity (Exalted/Moolatrikona/Own/Vargottama/Debilitated), Panchadha Maitri, D9 Navamsa Dignity, Shadbala Ratio, and House SAV Bindus**.
 
 ### B. Unified 3-Layer Timing Convergence
 Cross-verify every major life prediction (Marriage, Career Leap, Financial/Property Milestone, Caution Window) across three independent clocks:
-1. **Parashari Dasha Clock:** Active **Vimshottari Mahadasha $\rightarrow$ Antardasha $\rightarrow$ Pratyantardasha** (cross-checked with **36-Year Yogini Dasha**).
-2. **Gochara (Transit) Clock:** **Double Transit of Jupiter + Saturn** over the relevant house/lord, **Sade Sati / Kantaka Dhaiya ($4\text{th}$) / Ashtama Shani ($8\text{th}$ from Moon)** modulated by **Moorthi Nirnaya** (*Swarna, Rajata, Tamra, Loha*) and **BAV/SAV Bindus**.
-3. **Vedic Anka-Jyotish Clock:** Active **45-Year Vedic Mahadasha & Antardasha** + **Weekday-Linked Vedic Annual Dasha (*Varsha Dasha*)** + **Personal Year & Personal Months**.
+1. **Parashari Dasha Clock:** Active **Vimshottari Mahadasha $\rightarrow$ Antardasha $\rightarrow$ Pratyantardasha** (exact calendar-year stepping, cross-checked with **36-Year Yogini Dasha**).
+2. **Gochara (Transit) Clock:** **Double Transit of Jupiter + Saturn**, **Gochara Vedha** obstruction check, **Sade Sati / Kantaka Dhaiya ($4\text{th}$) / Ashtama Shani ($8\text{th}$ from Moon)** modulated by **Ingress-Moon Chara Moorthi Nirnaya** (*Swarna, Rajata, Tamra, Loha*) and **BAV/SAV Bindus**.
+3. **Vedic Anka-Jyotish Clock:** Active **45-Year Vedic Mahadasha & Antardasha** (exact birthday-to-birthday stepping) + **Weekday-Linked Vedic Annual Dasha (*Varsha Dasha*)** + **Personal Year & Personal Months**.
 - When all 3 clocks activate the same planetary ruler or house theme simultaneously, flag it as a **High-Convergence Milestone Window (त्रि-स्तरीय काल-संगम)**.
 
 ### C. Strict Classical Guardrails (Zero Contradictions)
-1. **Sunrise Vedic Vara & Sunrise Mulank (*Surya Siddhanta*):** Both engines use true local sunrise (`panchanga.local_sunrise`). Pre-sunrise births (`00:00` to `sunrise`) are flagged consistently across Panchanga Vara and Sunrise Savana Mulank.
-2. **Strict Parashari Mangal Dosha:**
-   - **7th House (*Saptama*) & 8th House (*Ashtama*) Lagna Mars:** Always `present: True` (Severe Lagna Manglik). Benefic aspect or dignity mitigates harshness (`mitigations`) but never turns the verdict into "Non-Manglik".
-   - **Moon-Chart-Only Mars (when Lagna Mars is NOT in $\{1, 2, 4, 7, 8, 12\}$):** Clearly classified as **Non-Manglik from Lagna (`लग्न से अमांगलिक`) / Mild Chandra-Manglik (`आंशिक चंद्र-मांगलिक`)**.
-3. **Century-Free Vedic Surya Grid (`3-1-9 / 6-7-5 / 2-8-4`) + 37 Vedic Yogas:** Always present the authentic Century-Free Vedic Surya Grid as the primary Indian numerology grid, and show the full-date Lo Shu Grid (`4-9-2 / 3-5-7 / 8-1-6`) with `0x/1x/2x/3x/4x+` repetition diagnostics as the comparative secondary grid.
-4. **First Name vs Full Name (10–52 Chaldean Compounds) + Katapayadi & Avakahada:** Audit First Name and Full Name separately and cross-check the Avakahada birth syllable (`panchanga.janma_nakshatra.avakahada_nama_akshara`) against the native's actual name (`katapayadi_and_svara`).
-5. **Authentic BPHS Ch. 84–97 Sattvika Upayas:** Provide Vedic/Puranic Mantras, Sattvika Dana/Seva, Aushadhi/Lifestyle discipline, and Behavioral Karma alignment — **never sell commercial gemstones**.
+1. **True Vedic Upper-Limb Sunrise/Sunset & Savana Vara/Mulank (*Surya Siddhanta*):** Both `jyotish.py`, `panchang.py`, and `numerology.py` use upper-limb Sunrise/Sunset with atmospheric refraction (`1013.25 mbar, 15°C`). Pre-sunrise births (`00:00` to `sunrise`) carry both Savana and Civil Vara/Mulank (plus parallel Savana 45-yr Dasha).
+2. **Complete Natal Dosha & Bhanga Suite (`mangal_dosha`, `kaal_sarp_dosha`, `natal_doshas`):**
+   - **Strict Parashari Mangal Dosha:** 7th & 8th Lagna Mars are always `present: True` (never falsely cancelled to Non-Manglik individually); Moon-chart-only Mars is clearly distinguished as Mild Chandra-Manglik.
+   - **Kaal Sarp / Kaal Amrit (`kaal_sarp_dosha`):** Exact 360° check distinguishing **Purna vs Anshik (6/7)**, **Udita (Ketu→Rahu) vs Anudita (Rahu→Ketu)**, all 12 classical types, and Bhanga mitigations (breaking planet, Guru-Kendra, Vargottama).
+   - **Full Natal Doshas (`natal_doshas`):** Always inspect **Pitra, Gandmool (with Pada 1–4 table), Kemadruma + Bhanga, Guru Chandal, Surya/Chandra Grahan, Shrapit, Vish Yoga vs Punarphoo Aspect, Angarak, and Shakata + Bhanga** — report active vs cancelled transparently without fear-mongering.
+3. **Couple Matching Dosha & Parihara Engine (`match` / `--match`):**
+   - Preserve exact raw 36-Guna Ashtakoota score (`total`) alongside `effective_total_after_parihara` using the authentic 5×5 Vashya matrix and Muhurta Chintamani Gana asymmetry.
+   - Always evaluate **Nadi Parihara**, **Bhakoot Parihara** (with Nadi+Shadashtaka guard), **Gana Parihara**, **Couple Mangal Cross-Cancellation** (Sam-Manglik + Saturn/Rahu/Ketu/Sun in `1/4/7/8/12` counter-balance), **Rajju, Vedha, Mahendra, Stree Deergha**, and **D1/D9 Synastry**.
+4. **Shastric Ratna-Vigyan Matrix (`ratna_vigyan_gemstone_matrix` — NEVER say "don't wear any gemstone"):**
+   - Always explain the full Parashari **Ratna-Vigyan logic**: recommend **Trikona lord gemstones (`1L, 5L, 9L`)** with primary ratna, upratna, metal, finger, wearing day/Hora, mantra, and why each works, AND list **forbidden Dusthana/shadow gemstones (`6L, 8L, 12L, Rahu/Ketu`)** with planet-by-planet Shastric reasons why wearing them aggravates adverse houses — paired alongside **BPHS Ch. 84–97 Sattvika Upayas**.
+5. **Vedic Anka-Jyotish Upgrades:**
+   - Century-Free **Vedic Surya Grid (`3-1-9 / 6-7-5 / 2-8-4`) + 37 Vedic Yogas** alongside Comparative **Lo Shu Grid** (with authentic 2000+ & Kua-5 rules).
+   - **Honorific-Aware Name Audit** (auto-strips `Dr, Kumari, Shri, Chiranjiwi`, etc., comparing First vs Full vs Titled name), **Schwa-Aware Roman Katapayadi**, and built-in **Mobile Number Numerology Audit (`--mobile`)**.
+6. **Daily Panchang & Muhurta (`panchang.py` / `--panchang`):**
+   - Exact Amavasya-to-Amavasya Amanta/Purnimanta/Adhika Masa, Chaitra Shukla 1 Vikram/Shaka Samvat, Lunar Ritu, Tithi/Nakshatra/Yoga/Karana end times, **Bhadra Vaas** (Swarga/Patala/Prithvi), **Panchaka**, **Sarvartha Siddhi**, Rahu/Yamaganda/Gulika Kaal, Abhijit/Brahma/Vijaya/Godhuli/Durmuhurta, Day/Night Choghadiya, and personalized **Tara Bala & Chandra Bala**.
 
 ---
 

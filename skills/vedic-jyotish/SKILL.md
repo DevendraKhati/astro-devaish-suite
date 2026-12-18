@@ -96,16 +96,14 @@ Never collapse severe Lagna Manglik placements into "Non-Manglik" due to generic
 - **Jaimini System:** 7 Chara Karakas (**AK, AmK, BK, MK, PK, GK, DK**), **Karakamsha** (10th from Karakamsha for vocation; 12th for *Ishta Devata*), and **Arudha Padas** (**AL, UL, A7, A10** with classical 1st/7th $\rightarrow$ 10th/4th exception).
 - **Ashtakavarga:** 7 Planet **Bhinna Ashtakavarga (BAV, $0–8$ bindus)** + **Sarvashtakavarga (SAV = exact $337$ bindus)**.
 
-### G. Life-Dimension Diagnostics & Authentic BPHS Ch. 84–97 Sattvika Upayas
-- **Career (Technical vs Managerial):** Cross-verify 10th House, 10th Lord, D10, Jaimini **AmK**, and 10th SAV bindus.
-- **Wealth & Debt (*Runa Yoga* Audit):** Compare **2nd + 11th houses (Dhana/Labha)** against **6th + 12th houses (Runa/Vyaya)** in both lord placements and SAV bindus.
-- **Marriage & Spouse Profile:** Synthesize 7th House, 7th Lord, **D9 Navamsa**, Jaimini **Darakaraka (DK)**, **Upapada Lagna (UL)**, and strict Mangal Dosha status.
-- **Personality & Psychology:** Synthesize Lagna/Lagna Lord (outer stride), Moon/Nakshatra (emotional mind), and **Atmakaraka (AK)** (soul compass).
-- **Authentic BPHS Ch. 84–97 Upayas (Zero Commercial Gemstone Selling):**
-  1. **Avatara / Ishta & Graha Shanti Mantras** (Vedic/Puranic Stotras & Japa)
-  2. **Sattvika Dana & Seva** (Targeted charity and service on the planet's Vara)
-  3. **Aushadhi Snana & Lifestyle Discipline** (Herbal/sacred water bath, Prana/Surya discipline)
-  4. **Behavioral Karma Alignment** (Practical ethical/behavioral corrections matching the planet's house)
+### G. Full Natal Dosha Suite, Couple Matching Parihara, Daily Panchang & Shastric Ratna-Vigyan
+- **Kaal Sarp / Kaal Amrit Dosha & Bhanga (`kaal_sarp_dosha`):** Exact 360° sidereal check across all 12 classical types, distinguishing **Purna vs Anshik (6/7)**, **Udita (Ketu→Rahu)** vs **Anudita (Rahu→Ketu)**, and Bhanga mitigations (breaking planet, Guru-Kendra, benefics in 1/7, Vargottama).
+- **Full Natal Dosha Suite (`natal_doshas`):** Evaluates **Pitra Dosha** (with Saturn-9th dignity mitigation), **Gandmool Dosha** (all 6 Moola Nakshatras with Pada 1–4 table & Abhukta Gandanta), **Kemadruma + Bhanga** (5 Tara Grahas + dispositor Kendra), **Guru Chandal**, **Surya & Chandra Grahan**, **Shrapit**, **Vish Yoga vs Punarphoo Aspect** (kept strictly distinct), **Angarak**, and **Shakata + Bhanga**.
+- **Couple Matching Dosha & Parihara (`match` / `--match`):** Authentic 36-Guna Ashtakoota (exact 5×5 Vashya matrix & Muhurta Chintamani Gana asymmetry) + **Nadi, Bhakoot (with Nadi+Shadashtaka guard), Gana, and Couple Mangal Cross-Cancellation** (Sam-Manglik + Saturn/Rahu/Ketu/Sun in `1/4/7/8/12` + Chandra-Manglik counter-balance) + **Rajju, Vedha, Mahendra, Stree Deergha** + **D1/D9 Synastry**.
+- **Daily Panchang & Muhurta (`panchang.py` / `--panchang`):** True upper-limb Sunrise/Sunset with refraction, exact Amavasya-to-Amavasya Amanta/Purnimanta/Adhika Masa, Chaitra Shukla 1 Vikram/Shaka Samvat, Lunar Ritu, Tithi/Nakshatra/Yoga/Karana end times, **Bhadra Vaas** (Swarga/Patala/Prithvi), **Panchaka**, **Sarvartha Siddhi**, Rahu/Yamaganda/Gulika Kaal, Abhijit/Durmuhurta, Day/Night Choghadiya, and personalized **Tara Bala & Chandra Bala**.
+- **Career, Wealth/Runa-Debt, Marriage (Known vs Stranger) & Personality Diagnostics:** Cross-verify D1, D9, D10, SAV/BAV, and Jaimini Karakas.
+- **Shastric Ratna-Vigyan Matrix (`ratna_vigyan_gemstone_matrix`) & BPHS Ch. 84–97 Sattvika Upayas:**
+  - **Never say "don't wear any gemstone" without explanation.** Always present the Parashari **Trikona Lord Gemstones (`1L, 5L, 9L`)** with primary stone, upratna, metal, finger, Hora, mantra, and full astrological logic, alongside the **forbidden Dusthana/shadow stones (`6L, 8L, 12L, Rahu/Ketu`)** with planet-by-planet Shastric reasons why they are avoided — complemented by **Avatara/Ishta Mantras, Sattvika Dana/Seva, Aushadhi/Lifestyle, and Behavioral Karma Upayas**.
 
 ---
 

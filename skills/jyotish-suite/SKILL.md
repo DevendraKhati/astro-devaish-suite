@@ -128,7 +128,13 @@ Never collapse severe Lagna Manglik placements into "Non-Manglik" due to generic
 - **Gochara (Transits):**
   - **Double Transit Principle (Jupiter + Saturn):** Major life milestones (marriage, promotion, child, relocation) occur when transiting Jupiter and Saturn both aspect or occupy the relevant house/lord ($1/7$ for marriage, $10/10\text{L}$ for career, $5/5\text{L}$ for progeny).
   - **Vedha (Transit Obstruction — Phaladeepika):** Check whether a favorable transit from Moon is blocked by a planet in its Vedha point.
-  - **Sade Sati ($12\text{th}, 1\text{st}, 2\text{nd}$ from Moon), Kantaka/Dhaiya ($4\text{th}$ from Moon), & Ashtama Shani ($8\text{th}$ from Moon)** + **Moorthi Nirnaya** (*Swarna/Gold, Rajata/Silver, Tamra/Copper, Loha/Iron* based on Moon's Rashi at Saturn's ingress) + **BAV/SAV cushion**.
+  - **Sade Sati ($12\text{th}, 1\text{st}, 2\text{nd}$ from Moon), Kantaka/Dhaiya ($4\text{th}$ from Moon), & Ashtama Shani ($8\text{th}$ from Moon)** + **Ingress-Moon Chara Moorthi Nirnaya** (*Swarna/Gold, Rajata/Silver, Tamra/Copper, Loha/Iron*) + **BAV/SAV cushion**.
+
+### I. Full Natal Dosha Suite, Couple Matching Parihara, Daily Panchang & Ratna-Vigyan
+- **Natal Doshas (`kaal_sarp_dosha`, `natal_doshas`):** Exact 360° **Kaal Sarp / Kaal Amrit + Bhanga** (12 types, Purna/Anshik, Udita/Anudita) + **Pitra, Gandmool (Pada 1–4), Kemadruma + Bhanga, Guru Chandal, Surya/Chandra Grahan, Shrapit, Vish Yoga vs Punarphoo Aspect, Angarak, and Shakata + Bhanga**.
+- **Couple Matching (`match` / `--match`):** Authentic 36-Guna Ashtakoota (5×5 Vashya matrix + Muhurta Chintamani Gana asymmetry) + **Nadi, Bhakoot, Gana & Couple Mangal Cross-Cancellation (Parihara)** + **Rajju, Vedha, Mahendra, Stree Deergha** + **D1/D9 Synastry**.
+- **Daily Panchang (`panchang.py` / `--panchang`):** Upper-limb Sunrise/Sunset, exact Amavasya-based Amanta/Purnimanta/Adhika Masa, Chaitra Shukla 1 Samvat, Lunar Ritu, exact limb end times, **Bhadra Vaas**, **Panchaka**, **Sarvartha Siddhi**, Rahu/Yamaganda/Gulika Kaal, Choghadiya, and personalized **Tara/Chandra Bala**.
+- **Shastric Ratna-Vigyan (`ratna_vigyan_gemstone_matrix`):** Always explain Trikona lord (`1L, 5L, 9L`) recommended gemstones and Dusthana/shadow forbidden gemstones with clear Parashari logic (never give an unexplained blanket refusal).
 
 ---
 

@@ -2147,12 +2147,27 @@ def compute_kaal_sarp_dosha(P, asc, planets=None):
     jup_s = int(P["Jupiter"] // 30)
     if jup_h in (1, 4, 7, 10) or ((jup_s - moon_s) % 12) in (0, 3, 6, 9):
         mitigations.append("Jupiter in Kendra from Lagna/Moon (Gaja Kesari / Guru protection) strongly neutralizes Rahu-Ketu turbulence")
+    # Benefics in Lagna/7th or conjoined with Rahu/Ketu soften/break Kaal Sarp prematurely
+    ben_kendra17 = [
+        b for b in ("Jupiter", "Venus", "Mercury")
+        if ((int(P[b] // 30) - la) % 12 + 1) in (1, 7)
+    ]
+    if ben_kendra17 and (n_ks >= 6 or n_ka >= 6):
+        mitigations.append(f"Natural benefics in 1st/7th ({', '.join(ben_kendra17)}) soften/break nodal hemming")
     if planets:
         varg_list = [k for k, v in planets.items() if v.get("vargottama")]
         if len(varg_list) >= 2:
             mitigations.append(f"Multiple Vargottama planets ({', '.join(varg_list)}) provide deep structural stability")
     if exact_node_conj:
         mitigations.append("Close nodal conjunction noted: " + "; ".join(exact_node_conj))
+
+    golardha_dir = (
+        "Udita Golardha (उदित गोलार्ध — planets moving toward Rahu)"
+        if n_ks >= 6 else
+        "Anudita Golardha (अनुदित गोलार्ध — planets moving toward Ketu / Kaal Amrit side)"
+        if n_ka >= 6 else
+        "Balanced (उभय गोलार्ध — no nodal hemming)"
+    )
 
     if n_ks == 7 or n_ka == 7:
         summary_hi = (
@@ -2177,6 +2192,7 @@ def compute_kaal_sarp_dosha(P, asc, planets=None):
         "severity": severity,
         "variant": variant,
         "variant_hi": variant_hi,
+        "golardha_direction": golardha_dir,
         "rahu_house": rahu_house,
         "ketu_house": ketu_house,
         "planets_ketu_to_rahu_arc": arc_ketu_to_rahu,
@@ -2278,6 +2294,7 @@ def compute_natal_doshas(P, asc, planets=None, shadbala=None):
     pitra_triggers = []
     pitra_mitigations = []
     l9 = SIGNLORD[(la + 8) % 12]
+    l1 = SIGNLORD[la]
     if pos["Sun"] in (pos["Rahu"], pos["Ketu"]):
         node = "Rahu" if pos["Sun"] == pos["Rahu"] else "Ketu"
         pitra_triggers.append(f"Sun (Pitra Karaka) conjunct {node} in house {H('Sun')} ({sep_deg('Sun', node):.1f}°)")
@@ -2289,6 +2306,10 @@ def compute_natal_doshas(P, asc, planets=None, shadbala=None):
     for mal in ("Rahu", "Ketu", "Saturn"):
         if H(mal) == 9:
             pitra_triggers.append(f"{mal} placed in 9th house (Dharma/Pitra Bhava)")
+            if mal == "Saturn":
+                s_dig = dignity("Saturn", pos["Saturn"], deg=P["Saturn"] % 30.0)
+                if s_dig in ("exalted", "own sign", "moolatrikona") or l1 == "Saturn" or la in (1, 6):
+                    pitra_mitigations.append(f"Saturn in 9th is dignified/benefic ({s_dig or 'Lagnesh/Yogakaraka'}) — greatly softens Pitra strain")
     if l9 not in ("Rahu", "Ketu"):
         if pos[l9] in (pos["Rahu"], pos["Ketu"]):
             node = "Rahu" if pos[l9] == pos["Rahu"] else "Ketu"
@@ -2304,7 +2325,7 @@ def compute_natal_doshas(P, asc, planets=None, shadbala=None):
     pitra_present = len(pitra_triggers) > 0
     pitra_sev = (
         "Strong (प्रबल)" if len(pitra_triggers) >= 2 and not pitra_mitigations
-        else "Moderate (मध्यम)" if len(pitra_triggers) >= 2 or (len(pitra_triggers) == 1 and "Sun" in pitra_triggers[0])
+        else "Moderate (मध्यम)" if len(pitra_triggers) >= 2 or (len(pitra_triggers) == 1 and "Sun" in pitra_triggers[0] and not pitra_mitigations)
         else "Mild (आंशिक)" if pitra_present else "None (अनुपस्थित)"
     )
     pitra = {
@@ -2351,6 +2372,7 @@ def compute_natal_doshas(P, asc, planets=None, shadbala=None):
         }
 
     # 3. KEMADRUMA DOSHA & BHANGA (केमद्रुम दोष एवं भंग)
+    # Classical Phaladeepika / BPHS: Uses the 5 Tara Grahas (Mars, Mercury, Jupiter, Venus, Saturn)
     five_p = ("Mars", "Mercury", "Jupiter", "Venus", "Saturn")
     ms = pos["Moon"]
     in_2_from_m = [p for p in five_p if pos[p] == (ms + 1) % 12]
@@ -2359,12 +2381,15 @@ def compute_natal_doshas(P, asc, planets=None, shadbala=None):
     kema_raw = (not in_2_from_m and not in_12_from_m and not conj_m)
     kema_bhanga = []
     if kema_raw:
-        kendra_lagna = [p for p in ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn") if p != "Moon" and H(p) in (1, 4, 7, 10)]
-        kendra_moon = [p for p in ("Sun", "Mars", "Mercury", "Jupiter", "Venus", "Saturn") if ((pos[p] - ms) % 12 + 1) in (1, 4, 7, 10)]
+        kendra_lagna = [p for p in five_p if H(p) in (1, 4, 7, 10)]
+        kendra_moon = [p for p in five_p if ((pos[p] - ms) % 12 + 1) in (1, 4, 7, 10)]
+        moon_disp = SIGNLORD[ms]
         if kendra_lagna:
-            kema_bhanga.append(f"Planets in Kendra from Lagna ({', '.join(kendra_lagna)}) cancel Kemadruma")
+            kema_bhanga.append(f"Tara Grahas in Kendra from Lagna ({', '.join(kendra_lagna)}) cancel Kemadruma")
         if kendra_moon:
-            kema_bhanga.append(f"Planets in Kendra from Moon ({', '.join(kendra_moon)}) cancel Kemadruma")
+            kema_bhanga.append(f"Tara Grahas in Kendra from Moon ({', '.join(kendra_moon)}) cancel Kemadruma")
+        if moon_disp != "Moon" and (H(moon_disp) in (1, 4, 7, 10) or ((pos[moon_disp] - ms) % 12 + 1) in (1, 4, 7, 10)):
+            kema_bhanga.append(f"Moon's dispositor {moon_disp} in Kendra cancels Kemadruma")
         if jup_aspects_sign(ms):
             kema_bhanga.append("Jupiter aspects Moon — classical Kemadruma Bhanga")
         m_dig = dignity("Moon", ms, deg=P["Moon"] % 30.0)
@@ -2483,11 +2508,10 @@ def compute_natal_doshas(P, asc, planets=None, shadbala=None):
         ),
     }
 
-    # 7. VISH YOGA & PUNARPHOO DOSHA (विष योग / पुनर्फू दोष — शनि-चंद्र)
+    # 7. VISH YOGA (Saturn-Moon Conjunction/1-7) & PUNARPHOO DOSHA (KP Saturn-Moon link)
     sm_conj = (pos["Saturn"] == pos["Moon"])
     sm_opp = ((pos["Saturn"] - pos["Moon"]) % 12 == 6)
     sat_on_moon = sat_aspects_sign(pos["Moon"]) and not sm_conj and not sm_opp
-    moon_in_sat_sign = pos["Moon"] in (9, 10)
     sm_orb = round(sep_deg("Saturn", "Moon"), 2) if sm_conj else None
     vish_present = sm_conj or sm_opp
     punarphoo_present = sm_conj or sm_opp or sat_on_moon
@@ -2500,7 +2524,7 @@ def compute_natal_doshas(P, asc, planets=None, shadbala=None):
     vp_sev = (
         "Strong (प्रबल)" if sm_conj and sm_orb <= 10.0 and not vp_mit
         else "Moderate (मध्यम)" if vish_present
-        else "Mild — Punarphoo Aspect (आंशिक पुनर्फू प्रभाव)" if sat_on_moon
+        else "Mild — Punarphoo Aspect Only (आंशिक पुनर्फू दृष्टि; विष योग नहीं)" if sat_on_moon
         else "None (अनुपस्थित)"
     )
     vish_punarphoo = {
@@ -2509,7 +2533,7 @@ def compute_natal_doshas(P, asc, planets=None, shadbala=None):
         "type": (
             "Saturn-Moon Conjunction (शनि-चंद्र युति)" if sm_conj
             else "Saturn-Moon Mutual 1-7 Aspect (समसप्तक दृष्टि)" if sm_opp
-            else "Saturn 3rd/10th Aspect on Moon (शनि की चंद्र पर दृष्टि)" if sat_on_moon
+            else "Saturn 3rd/10th Aspect on Moon (शनि की चंद्र पर दृष्टि — केवल पुनर्फू)" if sat_on_moon
             else "None"
         ),
         "orb_deg": sm_orb,
@@ -2517,8 +2541,10 @@ def compute_natal_doshas(P, asc, planets=None, shadbala=None):
         "mitigations": vp_mit,
         "remedy_hi": "सोमवार को शिवलिंग पर जल/दूध, नियमित प्राणायाम (अति-चिंतन से बचाव) व विवाह/बड़े निर्णयों में धैर्य रखें।" if punarphoo_present else "उपाय आवश्यक नहीं।",
         "status_hi": (
-            f"विष योग / पुनर्फू दोष ({vp_sev}): शनि-चंद्र संबंध के कारण कभी-कभी अकारण चिंता, भावनात्मक गंभीरता या विवाह/कार्यों में एक बार रुककर पुनः गति पकड़ने (Punarphoo) की प्रवृत्ति रहती है।"
-            if punarphoo_present else "विष योग एवं पुनर्फू दोष अनुपस्थित।"
+            f"विष योग व पुनर्फू दोष ({vp_sev}): शनि-चंद्र युति/समसप्तक संबंध के कारण भावनात्मक गंभीरता व अकारण चिंता से बचने हेतु शिव-उपासना व प्राणायाम लाभकारी है।"
+            if vish_present else
+            f"आंशिक पुनर्फू योग (विष योग नहीं): शनि की चंद्र पर 3री/10वीं दृष्टि से विवाह या बड़े निर्णयों में एक बार रुककर पुनः गति पकड़ने (Punarphoo) की प्रवृत्ति रहती है।"
+            if sat_on_moon else "विष योग एवं पुनर्फू दोष अनुपस्थित।"
         ),
     }
 
@@ -2592,8 +2618,10 @@ def compute_natal_doshas(P, asc, planets=None, shadbala=None):
         active_list.append(f"Chandra Grahan ({chandra_grahan['severity']})")
     if shrapit["present"]:
         active_list.append(f"Shrapit Dosha ({shrapit['severity']})")
-    if vish_punarphoo["punarphoo_present"]:
-        active_list.append(f"Vish/Punarphoo ({vish_punarphoo['severity']})")
+    if vish_punarphoo["vish_yoga_present"]:
+        active_list.append(f"Vish Yoga & Punarphoo ({vish_punarphoo['severity']})")
+    elif vish_punarphoo["punarphoo_present"]:
+        active_list.append("Punarphoo Aspect (Mild — Not Vish Yoga)")
     if angarak["present"]:
         active_list.append(f"Angarak Yoga ({angarak['severity']})")
     if shakata["present_effective"]:
@@ -2789,13 +2817,26 @@ def vashya(s, d):
     return "Vanachara" if s == 4 else "Keeta"
 
 
+# Authentic 5x5 Muhurta Chintamani Vashya Koota matrix keyed (groom_vashya, bride_vashya)
+# Note: Same Moon Rashi (gs == bs) always short-circuits to 2.0; Manava<->Jalachara is the sole 0.5 cell;
+# Jalachara Groom + Vanachara Bride = 1.0, Vanachara Groom + Jalachara Bride = 0.0.
+VASHYA_MATRIX = {
+    "Chatushpada": {"Chatushpada": 2.0, "Manava": 1.0, "Jalachara": 1.0, "Vanachara": 0.0, "Keeta": 1.0},
+    "Manava":      {"Chatushpada": 1.0, "Manava": 2.0, "Jalachara": 0.5, "Vanachara": 0.0, "Keeta": 1.0},
+    "Jalachara":   {"Chatushpada": 1.0, "Manava": 0.5, "Jalachara": 2.0, "Vanachara": 1.0, "Keeta": 1.0},
+    "Vanachara":   {"Chatushpada": 0.0, "Manava": 0.0, "Jalachara": 0.0, "Vanachara": 2.0, "Keeta": 0.0},
+    "Keeta":       {"Chatushpada": 1.0, "Manava": 1.0, "Jalachara": 1.0, "Vanachara": 0.0, "Keeta": 2.0},
+}
+
 GANA = {i: "Deva" for i in [0, 4, 6, 7, 12, 14, 16, 21, 26]}
 GANA.update({i: "Manushya" for i in [1, 3, 5, 10, 11, 19, 20, 24, 25]})
 for _i in range(27):
     GANA.setdefault(_i, "Rakshasa")
+# Keyed (bride_gana, groom_gana) per Muhurta Chintamani:
+# Deva Groom + Manushya Bride = 6; Manushya Groom + Deva Bride = 5; Rakshasa Groom + Deva Bride = 1; Deva Groom + Rakshasa Bride = 0
 GT = {
-    ("Deva", "Deva"): 6, ("Deva", "Manushya"): 6, ("Deva", "Rakshasa"): 1,
-    ("Manushya", "Deva"): 5, ("Manushya", "Manushya"): 6, ("Manushya", "Rakshasa"): 0,
+    ("Deva", "Deva"): 6, ("Deva", "Manushya"): 5, ("Deva", "Rakshasa"): 1,
+    ("Manushya", "Deva"): 6, ("Manushya", "Manushya"): 6, ("Manushya", "Rakshasa"): 0,
     ("Rakshasa", "Deva"): 0, ("Rakshasa", "Manushya"): 0, ("Rakshasa", "Rakshasa"): 6,
 }
 ND = ["Adi", "Madhya", "Antya", "Antya", "Madhya", "Adi"]
@@ -2855,7 +2896,7 @@ def match(a, b):
     s = {}
     s["varna"] = 1 if VAR[bs] >= VAR[gs] else 0
     gv, bv = vashya(gs, gm % 30), vashya(bs, bm % 30)
-    s["vashya"] = 2 if gv == bv else 1 if {gv, bv} == {"Manava", "Chatushpada"} else 0.5
+    s["vashya"] = 2.0 if gs == bs else VASHYA_MATRIX[bv][gv]
     r1 = (((bn - gn) % 27) + 1) % 9 or 9
     r2 = (((gn - bn) % 27) + 1) % 9 or 9
     s["tara"] = (0 if r1 in (3, 5, 7) else 1.5) + (0 if r2 in (3, 5, 7) else 1.5)
@@ -2928,7 +2969,11 @@ def match(a, b):
             bh_cancels.append(f"Friendly Navamsha (D9) Moon Lords ({d9_gl}–{d9_bl}) support emotional harmony")
         if bh_pair == (5, 9):
             bh_cancels.append("Nava-Panchama (5–9) is considered benign/supportive for Dharma & compatibility when Graha Maitri is positive")
-    bh_cancelled = bhakoot_present and (gl == bl or s["graha_maitri"] >= 4)
+    # Classical guard: Uncancelled Nadi Dosha alongside 6-8 Shadashtaka blocks Bhakoot Parihara
+    nadi_shadashtaka_block = (bh_pair == (6, 8) and nadi_present and not nadi_cancelled)
+    if nadi_shadashtaka_block:
+        bh_cancels.append("Warning: Co-occurring uncancelled Nadi Dosha weakens Shadashtaka Parihara")
+    bh_cancelled = bhakoot_present and (gl == bl or s["graha_maitri"] >= 4) and not nadi_shadashtaka_block
     bhakoot_dosha = {
         "present": bhakoot_present,
         "moon_sign_relation": [d1, d2],
@@ -2943,14 +2988,14 @@ def match(a, b):
         "explanation_hi": (
             f"{bh_subtype} भकूट दोष बन रहा है, परंतु {'; '.join(bh_cancels)} के कारण यह दोष पूर्णतः निरस्त (परिहार) हो जाता है।"
             if bh_cancelled else
-            f"सक्रिय {bh_subtype} (शत्रु-राशीश {gl}–{bl}) भकूट दोष है; दांपत्य संवाद, व्यय नियंत्रण और गुरु/शुक्र शांति उपाय अपनाएँ।"
+            f"सक्रिय {bh_subtype} ({gl}–{bl}) भकूट दोष है; दांपत्य संवाद, व्यय नियंत्रण और गुरु/शुक्र शांति उपाय अपनाएँ।"
             if bhakoot_present else
             f"चंद्र राशियों का {d1}–{d2} संबंध शुभ है (7/7 पूर्ण भकूट गुण)।"
         ),
     }
 
     # 4. GANA DOSHA & PARIHARA (गण दोष परिहार)
-    gana_present = (s["gana"] == 0)
+    gana_present = (s["gana"] <= 1)
     gana_cancels = []
     if gana_present:
         if s["graha_maitri"] >= 4:
@@ -2978,7 +3023,7 @@ def match(a, b):
     b_m = m_bride["present"]
     g_m = m_groom["present"]
 
-    def check_malefic_counterbalance(P_partner, A_partner):
+    def check_malefic_counterbalance(P_partner, A_partner, m_partner):
         la_p = sign(A_partner)
         mo_p = sign(P_partner["Moon"])
         bad_h = (1, 4, 7, 8, 12)
@@ -2991,6 +3036,8 @@ def match(a, b):
                 lagna_hits.append(f"{mal} in Lagna H{hl}")
             if hm in bad_h:
                 moon_hits.append(f"{mal} in Moon H{hm}")
+        if m_partner.get("present_from_moon"):
+            moon_hits.append(f"Mars in Moon H{m_partner['from_moon']} (Chandra-Manglik counter-balance)")
         return lagna_hits, moon_hits
 
     mangal_cancels = []
@@ -3012,9 +3059,9 @@ def match(a, b):
         m_mismatch = True
         manglik_side = "Bride (वधू)" if b_m else "Groom (वर)"
         non_manglik_side = "Groom (वर)" if b_m else "Bride (वधू)"
-        P_nm, A_nm = (PB, AB) if b_m else (PA, AA)
+        P_nm, A_nm, m_nm = (PB, AB, m_groom) if b_m else (PA, AA, m_bride)
         m_obj = m_bride if b_m else m_groom
-        l_hits, mo_hits = check_malefic_counterbalance(P_nm, A_nm)
+        l_hits, mo_hits = check_malefic_counterbalance(P_nm, A_nm, m_nm)
         if l_hits:
             mangal_cancels.append(f"Malefic Counter-Balance in {non_manglik_side} Lagna chart ({', '.join(l_hits)}) cancels Mangal mismatch (शनि/राहु/केतु/सूर्य परिहार)")
         elif mo_hits:

@@ -142,13 +142,24 @@ HINDU_MASAS = [
     "Margashirsha (मार्गशीर्ष)", "Pausha (पौष)", "Magha (माघ)", "Phalguna (फाल्गुन)",
 ]
 
-RITU_BY_SUN_SIGN = {
-    11: "Vasanta (वसंत ऋतु)", 0: "Vasanta (वसंत ऋतु)",
-    1: "Grishma (ग्रीष्म ऋतु)", 2: "Grishma (ग्रीष्म ऋतु)",
-    3: "Varsha (वर्षा ऋतु)", 4: "Varsha (वर्षा ऋतु)",
-    5: "Sharad (शरद ऋतु)", 6: "Sharad (शरद ऋतु)",
-    7: "Hemanta (हेमंत ऋतु)", 8: "Hemanta (हेमंत ऋतु)",
-    9: "Shishira (शिशिर ऋतु)", 10: "Shishira (शिशिर ऋतु)",
+RITU_BY_MASA = {
+    0: "Vasanta (वसंत ऋतु)", 1: "Vasanta (वसंत ऋतु)",
+    2: "Grishma (ग्रीष्म ऋतु)", 3: "Grishma (ग्रीष्म ऋतु)",
+    4: "Varsha (वर्षा ऋतु)", 5: "Varsha (वर्षा ऋतु)",
+    6: "Sharad (शरद ऋतु)", 7: "Sharad (शरद ऋतु)",
+    8: "Hemanta (हेमंत ऋतु)", 9: "Hemanta (हेमंत ऋतु)",
+    10: "Shishira (शिशिर ऋतु)", 11: "Shishira (शिशिर ऋतु)",
+}
+
+# Sarvartha Siddhi Yoga (Muhurta Chintamani): Python weekday (Mon=0..Sun=6) -> 0-indexed Nakshatra set
+SARVARTHA_SIDDHI_NAKS = {
+    6: {0, 7, 11, 12, 18, 20, 25},  # Sunday: Ashwini, Pushya, U.Phalguni, Hasta, Mula, U.Ashadha, U.Bhadrapada
+    0: {3, 4, 7, 16, 21},           # Monday: Rohini, Mrigashira, Pushya, Anuradha, Shravana
+    1: {0, 2, 8, 20},               # Tuesday: Ashwini, Krittika, Ashlesha, U.Ashadha
+    2: {2, 3, 4, 12, 16},           # Wednesday: Krittika, Rohini, Mrigashira, Hasta, Anuradha
+    3: {0, 6, 7, 16, 26},           # Thursday: Ashwini, Punarvasu, Pushya, Anuradha, Revati
+    4: {0, 6, 16, 21, 26},          # Friday: Ashwini, Punarvasu, Anuradha, Shravana, Revati
+    5: {3, 14},                     # Saturday: Rohini, Swati
 }
 
 TARA_NAMES = {
@@ -181,22 +192,22 @@ def _fmt_time(dt, ref_date):
 
 
 def _sunrise_sunset_jd(date_obj, lat, lon, tz):
-    """Compute exact local Sunrise and Sunset Julian Days using Swiss Ephemeris with NOAA astronomical fallback."""
+    """Compute true Vedic upper-limb Sunrise and Sunset with atmospheric refraction (1013.25 mbar, 15°C)."""
     jd_midnight_ut = swe.julday(date_obj.year, date_obj.month, date_obj.day, 0.0) - tz / 24.0
     sr_jd = None
     ss_jd = None
     try:
-        r1 = swe.rise_trans(jd_midnight_ut, swe.SUN, swe.CALC_RISE | swe.BIT_DISC_CENTER, (lon, lat, 0), 0, 0)
+        r1 = swe.rise_trans(jd_midnight_ut, swe.SUN, swe.CALC_RISE, (lon, lat, 0.0), 1013.25, 15.0)
         if r1[0] >= 0 and r1[1][0] > 0:
             sr_jd = r1[1][0]
-        r2 = swe.rise_trans(sr_jd or (jd_midnight_ut + 0.25), swe.SUN, getattr(swe, "CALC_SET", 2) | swe.BIT_DISC_CENTER, (lon, lat, 0), 0, 0)
+        r2 = swe.rise_trans(sr_jd or (jd_midnight_ut + 0.25), swe.SUN, getattr(swe, "CALC_SET", 2), (lon, lat, 0.0), 1013.25, 15.0)
         if r2[0] >= 0 and r2[1][0] > 0:
             ss_jd = r2[1][0]
     except Exception:
         pass
 
     if sr_jd is None or ss_jd is None:
-        # Astronomical NOAA solar declination / hour-angle calculation (accurate to ~2 minutes)
+        # Astronomical NOAA solar declination / hour-angle calculation (upper limb + refraction 90.833°)
         doy = date_obj.timetuple().tm_yday
         gamma = 2.0 * math.pi / 365.0 * (doy - 1)
         eqtime = 229.18 * (0.000075 + 0.001868 * math.cos(gamma) - 0.032077 * math.sin(gamma)
@@ -220,6 +231,58 @@ def _sun_moon_lon(jd):
     sun = swe.calc_ut(jd, 0, FL)[0][0] % 360.0
     moon = swe.calc_ut(jd, 1, FL)[0][0] % 360.0
     return sun, moon
+
+
+def _find_amavasya_near(jd_approx):
+    """Find exact Julian Day of New Moon (Moon - Sun = 0 deg) near jd_approx using secant/Newton refinement."""
+    jd = jd_approx
+    for _ in range(10):
+        s, m = _sun_moon_lon(jd)
+        diff = ((m - s + 180.0) % 360.0) - 180.0  # signed degrees away from 0
+        if abs(diff) < 1e-4:
+            break
+        jd -= diff / 12.19075
+    return jd
+
+
+def _compute_lunar_masa(sr_jd, tithi_idx):
+    """Compute exact Surya Siddhanta / Drik Panchang Amanta, Purnimanta, Adhika & Kshaya Lunar Month."""
+    s_sr, m_sr = _sun_moon_lon(sr_jd)
+    phase = (m_sr - s_sr) % 360.0
+    # Step back to previous Amavasya and forward to next Amavasya
+    prev_am = _find_amavasya_near(sr_jd - (phase / 12.19075))
+    while prev_am > sr_jd:
+        prev_am = _find_amavasya_near(prev_am - 29.53059)
+    next_am = _find_amavasya_near(prev_am + 29.53059)
+    while next_am <= sr_jd:
+        prev_am = next_am
+        next_am = _find_amavasya_near(prev_am + 29.53059)
+
+    s_prev = int(_sun_moon_lon(prev_am)[0] // 30.0)
+    s_next = int(_sun_moon_lon(next_am)[0] // 30.0)
+
+    is_adhika = (s_prev == s_next)
+    is_kshaya = (((s_next - s_prev) % 12) == 2)
+
+    if is_adhika:
+        amanta_idx = (s_prev + 1) % 12
+        amanta_name = f"Adhika {HINDU_MASAS[amanta_idx]} (अधिक मास)"
+        purnimanta_name = amanta_name
+    else:
+        amanta_idx = s_next
+        purnimanta_idx = (amanta_idx + 1) % 12 if tithi_idx >= 15 else amanta_idx
+        amanta_name = HINDU_MASAS[amanta_idx] + (" (क्षय मास संयोग)" if is_kshaya else "")
+        purnimanta_name = HINDU_MASAS[purnimanta_idx] + (" (क्षय मास संयोग)" if is_kshaya else "")
+    return amanta_idx, amanta_name, purnimanta_name, is_adhika, is_kshaya
+
+
+def _bhadra_vaas(moon_sign_idx):
+    """Determine classical Bhadra Loka (Swarga / Patala / Prithvi) from Moon's sidereal sign."""
+    if moon_sign_idx in (3, 4, 10, 11):  # Cancer, Leo, Aquarius, Pisces
+        return ("Prithvi Loka (पृथ्वी / मृत्युलोक)", False, "पृथ्वी लोक की भद्रा अशुभ है — सभी शुभ/नए कार्य टालें।")
+    if moon_sign_idx in (0, 1, 2, 7):    # Aries, Taurus, Gemini, Scorpio
+        return ("Swarga Loka (स्वर्गलोक)", True, "स्वर्गलोक की भद्रा पृथ्वी पर अहानिकर/शुभ मानी जाती है।")
+    return ("Patala Loka (पाताललोक)", True, "पाताललोक की भद्रा पृथ्वी पर अहानिकर व धनदायक मानी जाती है।")
 
 
 def _find_boundary_jd(start_jd, value_fn, step_deg, max_days=1.5):
@@ -302,7 +365,6 @@ def compute_panchang(date_str, lat=28.6139, lon=77.2090, tz=5.5, place="New Delh
 
     sr_dt = _jd_to_local_dt(sr_jd, tz)
     ss_dt = _jd_to_local_dt(ss_jd, tz)
-    next_sr_dt = _jd_to_local_dt(next_sr_jd, tz)
 
     dinamana_jd = ss_jd - sr_jd
     ratrimana_jd = next_sr_jd - ss_jd
@@ -337,32 +399,40 @@ def compute_panchang(date_str, lat=28.6139, lon=77.2090, tz=5.5, place="New Delh
     yoga_end_jd = _find_boundary_jd(sr_jd, lambda j: (_sun_moon_lon(j)[0] + _sun_moon_lon(j)[1]) % 360.0, 360.0 / 27.0)
     next_yoga_idx = (yoga_idx + 1) % 27
 
-    # Karana
+    # Karana & Bhadra Vaas
     kar_idx = int(tithi_angle // 6.0)  # 0..59
     kar_end_jd = _find_boundary_jd(sr_jd, lambda j: (_sun_moon_lon(j)[1] - _sun_moon_lon(j)[0]) % 360.0, 6.0)
     next_kar_idx = (kar_idx + 1) % 60
     next_kar_end_jd = _find_boundary_jd(kar_end_jd + 0.001, lambda j: (_sun_moon_lon(j)[1] - _sun_moon_lon(j)[0]) % 360.0, 6.0) if kar_end_jd else None
     bhadra_active = (kar_idx > 0 and kar_idx < 57 and (kar_idx - 1) % 7 == 6)
 
-    # Sun & Moon Signs
+    # Sun & Moon Signs + Panchaka
     sun_sign_idx = int(sun_sr // 30.0)
     moon_sign_idx = int(moon_sr // 30.0)
     moon_sign_end_jd = _find_boundary_jd(sr_jd, lambda j: _sun_moon_lon(j)[1], 30.0, max_days=2.6)
     moon_changes_today = (moon_sign_end_jd is not None and moon_sign_end_jd < next_sr_jd)
 
-    # 3. Hindu Calendar Metadata (Samvat, Ayana, Ritu, Masa)
-    # Vikram Samvat advances around Chaitra Shukla 1 (~March/April, Sun in Pisces/Aries)
-    vikram_samvat = dt_day.year + 57 if (dt_day.month > 4 or (dt_day.month == 4 and dt_day.day >= 14)) else dt_day.year + 56
+    bhadra_loka, bhadra_harmless, bhadra_note_hi = _bhadra_vaas(moon_sign_idx)
+    panchaka_active = (moon_sr >= (22 * 360.0 / 27.0 + 2 * 360.0 / 108.0))  # Dhanishta Pada 3..Revati (293.333°..360°)
+    sarvartha_siddhi = (nak_idx in SARVARTHA_SIDDHI_NAKS[wd])
+
+    # 3. Exact Hindu Calendar Metadata (Amavasya-based Masa, Adhika/Kshaya, Chaitra Shukla 1 Samvat, Lunar Ritu)
+    amanta_idx, masa_amanta_str, masa_purnimanta_str, is_adhika, is_kshaya = _compute_lunar_masa(sr_jd, tithi_idx)
+    if dt_day.month <= 2:
+        vikram_samvat = dt_day.year + 56
+    elif dt_day.month <= 4:
+        # Advances strictly on Chaitra Shukla Pratipada (amanta_idx == 0)
+        vikram_samvat = dt_day.year + 57 if amanta_idx in (0, 1) else dt_day.year + 56
+    else:
+        vikram_samvat = dt_day.year + 57
     shaka_samvat = vikram_samvat - 135
     ayana = "Uttarayana (उत्तरायण)" if sun_sign_idx in (9, 10, 11, 0, 1, 2) else "Dakshinayana (दक्षिणायन)"
-    ritu = RITU_BY_SUN_SIGN[sun_sign_idx]
-    # Amanta Masa follows the Sun's sidereal sign (~Chaitra when Sun in Pisces/Aries)
-    amanta_idx = (sun_sign_idx + 1) % 12
-    purnimanta_idx = (amanta_idx + 1) % 12 if tithi_idx >= 15 else amanta_idx
+    ritu = RITU_BY_MASA[amanta_idx]
 
     # 4. Auspicious & Inauspicious Muhurta Timings
     part8 = dinamana_jd / 8.0
     muhurta15 = dinamana_jd / 15.0
+    night_muhurta15 = ratrimana_jd / 15.0
 
     def slot_window(base_jd, span_jd, slot_1idx):
         s_dt = _jd_to_local_dt(base_jd + (slot_1idx - 1) * span_jd, tz)
@@ -380,6 +450,8 @@ def compute_panchang(date_str, lat=28.6139, lon=77.2090, tz=5.5, place="New Delh
     vijaya_str = slot_window(sr_jd, muhurta15, 11)
     godhuli_str = f"{_fmt_time(ss_dt - timedelta(minutes=12), dt_day)} – {_fmt_time(ss_dt + timedelta(minutes=12), dt_day)}"
     durmuhurta_list = [slot_window(sr_jd, muhurta15, sl) for sl in DURMUHURTA_SLOTS[wd]]
+    if wd == 1:  # Tuesday also has classical 7th night Muhurta Durmuhurta
+        durmuhurta_list.append(slot_window(ss_jd, night_muhurta15, 7) + " (रात्रि दुर्मुहूर्त)")
 
     # 5. Day & Night Choghadiya
     day_chog = []
@@ -448,12 +520,16 @@ def compute_panchang(date_str, lat=28.6139, lon=77.2090, tz=5.5, place="New Delh
         cautions.append(f"तिथि {TITHI_NAMES[tithi_idx]} (रिक्ता/अमावस्या)")
     if yoga_idx in INAUSPICIOUS_YOGAS:
         cautions.append(f"{YOGA_NAMES[yoga_idx]} योग")
-    if bhadra_active:
-        cautions.append("विष्टि/भद्रा करण")
+    if bhadra_active and not bhadra_harmless:
+        cautions.append(f"पृथ्वी लोक की भद्रा ({bhadra_loka})")
+    if panchaka_active:
+        cautions.append("पंचक काल (लकड़ी/छत/दक्षिण यात्रा में सावधानी)")
+
     if not cautions:
         daily_verdict_hi = (
             f"आज {vara['hi']}, {paksha} {TITHI_NAMES[tithi_idx]} व {NAK[nak_idx]} ({NAK_HI[nak_idx]}) नक्षत्र "
-            f"का शुभ संयोग है। राहुकाल ({slot_window(sr_jd, part8, RAHU_SLOT[wd])}) को छोड़कर "
+            + ("तथा सर्वार्थ सिद्धि योग " if sarvartha_siddhi else "")
+            + f"का शुभ संयोग है। राहुकाल ({slot_window(sr_jd, part8, RAHU_SLOT[wd])}) को छोड़कर "
             f"अभिजित मुहूर्त या शुभ/लाभ/अमृत चौघड़िया में महत्वपूर्ण कार्य करना अत्यंत फलदायी रहेगा।"
         )
     else:
@@ -487,8 +563,10 @@ def compute_panchang(date_str, lat=28.6139, lon=77.2090, tz=5.5, place="New Delh
             "shaka_samvat": shaka_samvat,
             "ayana": ayana,
             "ritu": ritu,
-            "masa_purnimanta": HINDU_MASAS[purnimanta_idx],
-            "masa_amanta": HINDU_MASAS[amanta_idx],
+            "masa_purnimanta": masa_purnimanta_str,
+            "masa_amanta": masa_amanta_str,
+            "is_adhika_masa": is_adhika,
+            "is_kshaya_masa": is_kshaya,
             "paksha": paksha,
         },
         "panchanga_five_limbs": {
@@ -521,10 +599,18 @@ def compute_panchang(date_str, lat=28.6139, lon=77.2090, tz=5.5, place="New Delh
             "karana": {
                 "name": _karana_name(kar_idx),
                 "is_bhadra": bhadra_active,
+                "bhadra_vaas": bhadra_loka if bhadra_active else None,
+                "bhadra_harmless_on_earth": bhadra_harmless if bhadra_active else True,
+                "bhadra_note_hi": bhadra_note_hi if bhadra_active else "सूर्योदय पर भद्रा अनुपस्थित।",
                 "ends_at": _fmt_time(_jd_to_local_dt(kar_end_jd, tz), dt_day) if kar_end_jd else "Full Day",
                 "next_karana": _karana_name(next_kar_idx),
                 "next_karana_ends_at": _fmt_time(_jd_to_local_dt(next_kar_end_jd, tz), dt_day) if next_kar_end_jd else None,
             },
+        },
+        "special_yogas_and_checks": {
+            "sarvartha_siddhi_yoga": sarvartha_siddhi,
+            "panchaka_active": panchaka_active,
+            "panchaka_note_hi": "पंचक सक्रिय (धनिष्ठा चरण 3 से रेवती तक चंद्र) — छत डलवाना, चारपाई/ईंधन संग्रह व दक्षिण यात्रा टालें।" if panchaka_active else "पंचक अनुपस्थित (शुभ)।",
         },
         "muhurta_and_kaal": {
             "brahma_muhurta": f"{_fmt_time(brahma_start, dt_day)} – {_fmt_time(brahma_end, dt_day)}",

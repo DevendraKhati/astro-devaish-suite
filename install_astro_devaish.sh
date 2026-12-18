@@ -14,7 +14,7 @@ REPO_SLUG="DevendraKhati/astro-devaish-suite"
 REPO_URL="https://github.com/${REPO_SLUG}"
 
 echo "=============================================================================="
-echo " 🕉️  Astro DevAish Master Suite v2.0 — Vedic Jyotish & Anka-Jyotish Installer"
+echo " 🕉️  Astro DevAish Master Suite v3.0 — Vedic Jyotish, Panchang & Anka-Jyotish"
 echo " ⭐  GitHub Repository: ${REPO_URL}"
 echo "=============================================================================="
 echo "👉 If this suite helps your Vedic Astrology & Numerology workflow, please"
@@ -35,7 +35,9 @@ else
     PIP_CMD="python3 -m pip"
 fi
 
-if [ -d "$SCRIPT_DIR/astro-devaish-pkg" ]; then
+if [ -f "$SCRIPT_DIR/pyproject.toml" ]; then
+    PKG_DIR="$SCRIPT_DIR"
+elif [ -d "$SCRIPT_DIR/astro-devaish-pkg" ]; then
     PKG_DIR="$SCRIPT_DIR/astro-devaish-pkg"
 elif [ -d "/home/antigravity/astro-devaish-pkg" ]; then
     PKG_DIR="/home/antigravity/astro-devaish-pkg"
@@ -52,11 +54,13 @@ fi
 mkdir -p "$HOME/.local/bin"
 for BIN_TARGET in "$HOME/.local/bin" "/opt/antigravity/bin"; do
     if [ -d "$BIN_TARGET" ] && [ -w "$BIN_TARGET" ] && [ -n "$PKG_DIR" ]; then
-        chmod +x "$PKG_DIR/jyotish.py" "$PKG_DIR/numerology.py" "$PKG_DIR/astro_devaish.py" "$PKG_DIR/vedastro_client.py"
+        chmod +x "$PKG_DIR/jyotish.py" "$PKG_DIR/numerology.py" "$PKG_DIR/panchang.py" "$PKG_DIR/astro_devaish.py" "$PKG_DIR/vedastro_client.py" 2>/dev/null || true
         ln -sf "$PKG_DIR/jyotish.py" "$BIN_TARGET/jyotish"
         ln -sf "$PKG_DIR/jyotish.py" "$BIN_TARGET/vedic-jyotish"
         ln -sf "$PKG_DIR/numerology.py" "$BIN_TARGET/numerology"
         ln -sf "$PKG_DIR/numerology.py" "$BIN_TARGET/vedic-numerology"
+        ln -sf "$PKG_DIR/panchang.py" "$BIN_TARGET/panchang"
+        ln -sf "$PKG_DIR/panchang.py" "$BIN_TARGET/vedic-panchang"
         ln -sf "$PKG_DIR/astro_devaish.py" "$BIN_TARGET/astro-devaish"
         ln -sf "$PKG_DIR/astro_devaish.py" "$BIN_TARGET/astro-devaish-suite"
         echo "[2/3] Linked global CLI commands into $BIN_TARGET"
@@ -92,8 +96,11 @@ if [ -n "$SKILLS_SRC" ]; then
     done
 fi
 
-echo "=== Astro DevAish Installation Complete! ==="
+echo "=== Astro DevAish v3.0 Installation Complete! ==="
 echo "You can now run from ANY directory:"
-echo "  astro-devaish --name \"Your Name\" --dob YYYY-MM-DD --tob HH:MM --lat LAT --lon LON"
+echo "  astro-devaish --name \"Your Name\" --dob YYYY-MM-DD --tob HH:MM --lat LAT --lon LON [--mobile 9876543210]"
+echo "  astro-devaish --panchang --at YYYY-MM-DD --lat LAT --lon LON --place \"City\""
+echo "  astro-devaish --match --bride bride.json --groom groom.json"
 echo "  vedic-jyotish chart --dob YYYY-MM-DD --tob HH:MM --lat LAT --lon LON"
-echo "  vedic-numerology --name \"Your Name\" --dob YYYY-MM-DD"
+echo "  vedic-numerology --name \"Your Name\" --dob YYYY-MM-DD [--mobile 9876543210]"
+echo "  panchang --date YYYY-MM-DD --lat LAT --lon LON --place \"City\""
