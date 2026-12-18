@@ -60,9 +60,12 @@ def run_master(person, at_date=None, transit_years=4, gender="male", mobile=None
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Astro DevAish Unified Master CLI (Vedic Jyotish + Vedic Numerology + Daily Panchang)")
+    ap = argparse.ArgumentParser(description="Astro DevAish Unified Master CLI (Vedic Jyotish + Vedic Numerology + Daily Panchang + Couple Matching)")
     ap.add_argument("--input", help="Path to person.json (optional if --dob is passed)")
     ap.add_argument("--panchang", action="store_true", help="Compute standalone Daily Panchang for --at date and --lat/--lon")
+    ap.add_argument("--match", action="store_true", help="Run full Couple Matching & Dosha Parihara Engine (--bride & --groom JSON paths)")
+    ap.add_argument("--bride", help="Path to bride person.json (for --match)")
+    ap.add_argument("--groom", help="Path to groom person.json (for --match)")
     ap.add_argument("--name", default="", help="Full Name")
     ap.add_argument("--dob", help="Date of Birth YYYY-MM-DD")
     ap.add_argument("--tob", default="12:00", help="Time of Birth HH:MM")
@@ -79,7 +82,22 @@ def main():
     ap.add_argument("--out", default=None, help="Optional output JSON file path")
     a = ap.parse_args()
 
-    if a.panchang:
+    if a.match:
+        if not a.bride or not a.groom:
+            ap.error("--match requires both --bride <bride.json> and --groom <groom.json>")
+            return
+        with open(a.bride) as fb, open(a.groom) as fg:
+            bride_p, groom_p = json.load(fb), json.load(fg)
+        res = {
+            "brand": "Astro DevAish",
+            "mode": "couple_matching_dosha_parihara",
+            "bride": bride_p,
+            "groom": groom_p,
+            "matching_report": jyotish.match(bride_p, groom_p),
+            "bride_natal_doshas": jyotish.chart(bride_p)["natal_doshas"],
+            "groom_natal_doshas": jyotish.chart(groom_p)["natal_doshas"],
+        }
+    elif a.panchang:
         res = panchang.compute_panchang(
             a.at, lat=a.lat, lon=a.lon, tz=a.tz, place=a.place,
             janma_rashi=a.janma_rashi, janma_nakshatra=a.janma_nakshatra,
@@ -103,7 +121,7 @@ def main():
         }
         res = run_master(person, at_date=a.at, transit_years=a.years, gender=a.gender, mobile=a.mobile)
     else:
-        ap.error("Provide --panchang, --input person.json, or --dob YYYY-MM-DD")
+        ap.error("Provide --match, --panchang, --input person.json, or --dob YYYY-MM-DD")
         return
 
     formatted = json.dumps(res, indent=2, default=str, ensure_ascii=False)

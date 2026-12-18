@@ -2189,6 +2189,432 @@ def compute_kaal_sarp_dosha(P, asc, planets=None):
     }
 
 
+GANDMOOL_PADA_TABLE = {
+    0: {  # Ashwini
+        "name_hi": "अश्विनी (केतु नक्षत्र)",
+        "padas": {
+            1: ("Moderate (पिता के लिए सावधानी)", "प्रथम चरण: पिता के स्वास्थ्य व कार्य में कुछ आरंभिक अड़चन; 27वें दिन मूल शांति शुभ।"),
+            2: ("Auspicious (शुभ — सुख व समृद्धि)", "द्वितीय चरण: अत्यंत शुभ — भौतिक सुख, बुद्धि और पारिवारिक समृद्धि।"),
+            3: ("Auspicious (शुभ — उच्च पद व सम्मान)", "तृतीय चरण: शुभ — शिक्षा, प्रशासन और समाज में सम्मान।"),
+            4: ("Auspicious (शुभ — राजकीय व करियर लाभ)", "चतुर्थ चरण: शुभ — करियर उन्नति और दीर्घायु।"),
+        },
+    },
+    8: {  # Ashlesha
+        "name_hi": "आश्लेषा (बुध नक्षत्र)",
+        "padas": {
+            1: ("Auspicious (शुभ — कम दोष)", "प्रथम चरण: सामान्य शुभ — विशेष अनिष्ट नहीं, केवल हल्की शांति पर्याप्त।"),
+            2: ("Moderate (धन-संचय में सावधानी)", "द्वितीय चरण: मध्यम — वित्तीय अनुशासन व व्यय नियंत्रण आवश्यक।"),
+            3: ("High (माता के स्वास्थ्य हेतु शांति)", "तृतीय चरण: माता के स्वास्थ्य व सुख हेतु गंडमूल शांति अनुशंसित।"),
+            4: ("High (पिता के स्वास्थ्य हेतु शांति — गंडांत)", "चतुर्थ चरण (गंडांत): पिता के लिए सावधानी; 27वें दिन मूल शांति अवश्य करें।"),
+        },
+    },
+    9: {  # Magha
+        "name_hi": "मघा (केतु नक्षत्र)",
+        "padas": {
+            1: ("High (माता हेतु सावधानी — गंडांत)", "प्रथम चरण (गंडांत): माता के स्वास्थ्य व मानसिक सुख हेतु मूल शांति शुभ।"),
+            2: ("Moderate (पिता हेतु सावधानी)", "द्वितीय चरण: पिता के कार्य व स्वास्थ्य हेतु सामान्य शांति।"),
+            3: ("Auspicious (अति शुभ — सुख व ऐश्वर्य)", "तृतीय चरण: शुभ — पारिवारिक सुख, नेतृत्व और समृद्धि।"),
+            4: ("Auspicious (शुभ — विद्या व धन)", "चतुर्थ चरण: शुभ — उच्च शिक्षा, सम्मान और धन लाभ।"),
+        },
+    },
+    17: {  # Jyeshtha
+        "name_hi": "ज्येष्ठा (बुध नक्षत्र)",
+        "padas": {
+            1: ("Moderate (बड़े भाई हेतु सावधानी)", "प्रथम चरण: बड़े भाई-बहन के स्वास्थ्य/संबंध हेतु मूल शांति।"),
+            2: ("Moderate (छोटे भाई हेतु सावधानी)", "द्वितीय चरण: छोटे भाई-बहन के लिए सामान्य सावधानी।"),
+            3: ("High (माता हेतु सावधानी)", "तृतीय चरण: माता के स्वास्थ्य व सुख हेतु शांति अनुशंसित।"),
+            4: ("High (स्वयं व पिता हेतु सावधानी — गंडांत)", "चतुर्थ चरण (अभुक्त गंडांत): स्वयं व पिता के स्वास्थ्य हेतु मूल शांति विशेष रूप से करें।"),
+        },
+    },
+    18: {  # Mula
+        "name_hi": "मूल (केतु नक्षत्र)",
+        "padas": {
+            1: ("High (पिता हेतु सावधानी — अभुक्त मूल)", "प्रथम चरण (अभुक्त मूल): पिता के स्वास्थ्य व कार्य में बाधा निवारण हेतु मूल शांति अनिवार्य।"),
+            2: ("High (माता हेतु सावधानी)", "द्वितीय चरण: माता के स्वास्थ्य व सुख हेतु गंडमूल शांति करें।"),
+            3: ("Moderate (धन-संपत्ति हेतु सावधानी)", "तृतीय चरण: पारिवारिक संपत्ति व धन-प्रबंधन में सतर्कता; शांति लाभकारी।"),
+            4: ("Auspicious (शुभ — विशेष दोष नहीं)", "चतुर्थ चरण: अपेक्षाकृत शुभ — सामान्य शांति से पूर्ण सकारात्मक फल।"),
+        },
+    },
+    26: {  # Revati
+        "name_hi": "रेवती (बुध नक्षत्र)",
+        "padas": {
+            1: ("Auspicious (अति शुभ — राजसम्मान)", "प्रथम चरण: अत्यंत शुभ — नेतृत्व, सम्मान और बौद्धिक समृद्धि।"),
+            2: ("Auspicious (शुभ — पद व प्रतिष्ठा)", "द्वितीय चरण: शुभ — प्रशासनिक/व्यावसायिक उन्नति।"),
+            3: ("Auspicious (शुभ — धन व वैभव)", "तृतीय चरण: शुभ — स्थायी धन, कला व सुख।"),
+            4: ("High (स्वयं हेतु सावधानी — गंडांत)", "चतुर्थ चरण (गंडांत): स्वयं के स्वास्थ्य व आरंभिक संघर्ष हेतु गंडमूल शांति करें।"),
+        },
+    },
+}
+
+
+def compute_natal_doshas(P, asc, planets=None, shadbala=None):
+    """
+    Comprehensive Classical Indian Natal Dosha Suite (with exact degree orbs & Bhanga/Cancellation logic):
+      1. Pitra Dosha (पितृ दोष)
+      2. Gandmool Dosha (गंडमूल दोष — exact Pada 1..4 classical table)
+      3. Kemadruma Dosha & Bhanga (केमद्रुम दोष एवं भंग)
+      4. Guru Chandal Dosha (गुरु चांडाल योग/दोष)
+      5. Surya & Chandra Grahan Dosha (सूर्य/चंद्र ग्रहण दोष)
+      6. Shrapit Dosha (श्रापित दोष — शनि-राहु)
+      7. Vish Yoga & Punarphoo Dosha (विष योग व पुनर्फू दोष — शनि-चंद्र)
+      8. Angarak Yoga (अंगारक योग — मंगल-राहु/केतु)
+      9. Shakata Dosha & Bhanga (शकट दोष एवं भंग)
+    """
+    la = sign(asc)
+    pos = {k: sign(v) for k, v in P.items()}
+    H = lambda k: (pos[k] - la) % 12 + 1
+
+    def sep_deg(p1, p2):
+        d = abs((P[p1] - P[p2]) % 360.0)
+        return min(d, 360.0 - d)
+
+    def jup_aspects_sign(s_idx):
+        return pos["Jupiter"] == s_idx or ((s_idx - pos["Jupiter"]) % 12 + 1) in (5, 7, 9)
+
+    def sat_aspects_sign(s_idx):
+        return pos["Saturn"] == s_idx or ((s_idx - pos["Saturn"]) % 12 + 1) in (3, 7, 10)
+
+    # 1. PITRA DOSHA (पितृ दोष)
+    pitra_triggers = []
+    pitra_mitigations = []
+    l9 = SIGNLORD[(la + 8) % 12]
+    if pos["Sun"] in (pos["Rahu"], pos["Ketu"]):
+        node = "Rahu" if pos["Sun"] == pos["Rahu"] else "Ketu"
+        pitra_triggers.append(f"Sun (Pitra Karaka) conjunct {node} in house {H('Sun')} ({sep_deg('Sun', node):.1f}°)")
+    if pos["Sun"] == pos["Saturn"]:
+        pitra_triggers.append(f"Sun conjunct Saturn in house {H('Sun')} ({sep_deg('Sun', 'Saturn'):.1f}°)")
+    if pos["Moon"] in (pos["Rahu"], pos["Ketu"]):
+        node = "Rahu" if pos["Moon"] == pos["Rahu"] else "Ketu"
+        pitra_triggers.append(f"Moon conjunct {node} in house {H('Moon')} ({sep_deg('Moon', node):.1f}°)")
+    for mal in ("Rahu", "Ketu", "Saturn"):
+        if H(mal) == 9:
+            pitra_triggers.append(f"{mal} placed in 9th house (Dharma/Pitra Bhava)")
+    if l9 not in ("Rahu", "Ketu"):
+        if pos[l9] in (pos["Rahu"], pos["Ketu"]):
+            node = "Rahu" if pos[l9] == pos["Rahu"] else "Ketu"
+            pitra_triggers.append(f"9th lord {l9} conjunct {node} in house {H(l9)}")
+        elif H(l9) in (6, 8, 12) and (pos[l9] == pos["Saturn"] or sat_aspects_sign(pos[l9])):
+            pitra_triggers.append(f"9th lord {l9} in Dusthana house {H(l9)} under Saturn influence")
+
+    if jup_aspects_sign(pos["Sun"]) or jup_aspects_sign((la + 8) % 12):
+        pitra_mitigations.append("Jupiter's benefic aspect on Sun or 9th house softens ancestral karmic debt")
+    if dignity("Sun", pos["Sun"], deg=P["Sun"] % 30.0) in ("exalted", "own sign", "moolatrikona") or d9(P["Sun"]) == EXA["Sun"]:
+        pitra_mitigations.append("Sun strong in D1/D9 provides ancestral blessings")
+
+    pitra_present = len(pitra_triggers) > 0
+    pitra_sev = (
+        "Strong (प्रबल)" if len(pitra_triggers) >= 2 and not pitra_mitigations
+        else "Moderate (मध्यम)" if len(pitra_triggers) >= 2 or (len(pitra_triggers) == 1 and "Sun" in pitra_triggers[0])
+        else "Mild (आंशिक)" if pitra_present else "None (अनुपस्थित)"
+    )
+    pitra = {
+        "present": pitra_present,
+        "severity": pitra_sev,
+        "triggers": pitra_triggers,
+        "mitigations": pitra_mitigations,
+        "remedy_hi": "अमावस्या पर पितृ-तर्पण/ब्राह्मण व जरूरतमंद भोजन, प्रतिदिन सूर्य को अर्घ्य एवं पीपल को जल चढ़ाएँ।" if pitra_present else "कोई विशेष पितृ दोष नहीं है।",
+        "status_hi": (
+            f"पितृ दोष ({pitra_sev}): {'; '.join(pitra_triggers)}।"
+            + (f" शुभ शमन: {'; '.join(pitra_mitigations)}।" if pitra_mitigations else "")
+            if pitra_present else "पितृ दोष अनुपस्थित — सूर्य व नवम भाव राहु-केतु/शनि के प्रत्यक्ष पितृ-अभिशाप से मुक्त हैं।"
+        ),
+    }
+
+    # 2. GANDMOOL DOSHA (गंडमूल दोष)
+    m_nak = nak(P["Moon"])
+    m_pada = pada(P["Moon"])
+    m_sg = check_sandhi_and_gandanta(P["Moon"])
+    if m_nak in GANDMOOL_PADA_TABLE:
+        gm_meta = GANDMOOL_PADA_TABLE[m_nak]
+        p_sev, p_hi = gm_meta["padas"][m_pada]
+        gm_needs_shanti = not p_sev.startswith("Auspicious")
+        gandmool = {
+            "present": True,
+            "nakshatra": f"{NAK[m_nak]} ({NAK_HI[m_nak]})",
+            "pada": m_pada,
+            "is_abhukta_gandanta": bool(m_sg.get("gandanta")),
+            "severity": p_sev,
+            "shanti_recommended": gm_needs_shanti,
+            "remedy_hi": "जन्म के 27वें दिन (या किसी भी शुभ दिन जब वही नक्षत्र आए) वैदिक गंडमूल नक्षत्र शांति व 27 कुओं के जल से अभिषेक कराएँ।" if gm_needs_shanti else "यह चरण शुभ श्रेणी में है; सामान्य गणेश/शिव पूजन पर्याप्त है।",
+            "status_hi": f"गंडमूल नक्षत्र ({gm_meta['name_hi']}, चरण {m_pada}): {p_hi}",
+        }
+    else:
+        gandmool = {
+            "present": False,
+            "nakshatra": f"{NAK[m_nak]} ({NAK_HI[m_nak]})",
+            "pada": m_pada,
+            "is_abhukta_gandanta": False,
+            "severity": "None (अनुपस्थित)",
+            "shanti_recommended": False,
+            "remedy_hi": "गंडमूल शांति की आवश्यकता नहीं।",
+            "status_hi": f"गंडमूल दोष अनुपस्थित — जन्म चंद्र {NAK_HI[m_nak]} (चरण {m_pada}) में गंडमूल-मुक्त है।",
+        }
+
+    # 3. KEMADRUMA DOSHA & BHANGA (केमद्रुम दोष एवं भंग)
+    five_p = ("Mars", "Mercury", "Jupiter", "Venus", "Saturn")
+    ms = pos["Moon"]
+    in_2_from_m = [p for p in five_p if pos[p] == (ms + 1) % 12]
+    in_12_from_m = [p for p in five_p if pos[p] == (ms - 1) % 12]
+    conj_m = [p for p in five_p if pos[p] == ms]
+    kema_raw = (not in_2_from_m and not in_12_from_m and not conj_m)
+    kema_bhanga = []
+    if kema_raw:
+        kendra_lagna = [p for p in ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn") if p != "Moon" and H(p) in (1, 4, 7, 10)]
+        kendra_moon = [p for p in ("Sun", "Mars", "Mercury", "Jupiter", "Venus", "Saturn") if ((pos[p] - ms) % 12 + 1) in (1, 4, 7, 10)]
+        if kendra_lagna:
+            kema_bhanga.append(f"Planets in Kendra from Lagna ({', '.join(kendra_lagna)}) cancel Kemadruma")
+        if kendra_moon:
+            kema_bhanga.append(f"Planets in Kendra from Moon ({', '.join(kendra_moon)}) cancel Kemadruma")
+        if jup_aspects_sign(ms):
+            kema_bhanga.append("Jupiter aspects Moon — classical Kemadruma Bhanga")
+        m_dig = dignity("Moon", ms, deg=P["Moon"] % 30.0)
+        if m_dig in ("exalted", "moolatrikona", "own sign") or ms == d9(P["Moon"]):
+            kema_bhanga.append(f"Moon is strong ({m_dig or 'Vargottama'})")
+        # Bright Shukla Paksha Moon (distance 120..240 deg from Sun)
+        t_deg = (P["Moon"] - P["Sun"]) % 360.0
+        if 120.0 <= t_deg <= 240.0:
+            kema_bhanga.append("Bright Purnima-zone Moon (पूर्णिमा-पक्ष का बली चंद्र)")
+    kema_effective = kema_raw and len(kema_bhanga) == 0
+    kemadruma = {
+        "present_raw": kema_raw,
+        "cancelled_bhanga": kema_raw and len(kema_bhanga) > 0,
+        "present_effective": kema_effective,
+        "bhanga_reasons": kema_bhanga,
+        "remedy_hi": "सोमवार को शिवलिंग पर जल/दूध अर्पित करें, पूर्णिमा ध्यान करें व माता का आशीर्वाद लें।" if kema_raw else "कोई उपाय आवश्यक नहीं।",
+        "status_hi": (
+            "केमद्रुम दोष सक्रिय — चंद्र के द्वितीय व द्वादश भाव खाली हैं तथा केंद्र-भंग नहीं है; मानसिक एकाकीपन से बचने हेतु नियमित ध्यान व शिव-उपासना करें।"
+            if kema_effective else
+            f"केमद्रुम दोष भंग (Cancelled): यद्यपि चंद्र के दोनों ओर ग्रह नहीं हैं, परंतु {'; '.join(kema_bhanga)} के कारण यह दोष निष्प्रभावी होकर संघर्ष के बाद सफलता देता है।"
+            if kema_raw else
+            "केमद्रुम दोष अनुपस्थित — चंद्र को निकटवर्ती ग्रहों का पूर्ण सहारा प्राप्त है।"
+        ),
+    }
+
+    # 4. GURU CHANDAL DOSHA (गुरु चांडाल योग/दोष)
+    gc_node = "Rahu" if pos["Jupiter"] == pos["Rahu"] else ("Ketu" if pos["Jupiter"] == pos["Ketu"] else None)
+    gc_orb = round(sep_deg("Jupiter", gc_node), 2) if gc_node else None
+    gc_mit = []
+    if gc_node:
+        j_dig = dignity("Jupiter", pos["Jupiter"], deg=P["Jupiter"] % 30.0)
+        if j_dig in ("exalted", "own sign", "moolatrikona"):
+            gc_mit.append(f"Jupiter in {j_dig} dominates over {gc_node}")
+        if gc_orb > 15.0:
+            gc_mit.append(f"Wide degree separation ({gc_orb}°) weakens affliction")
+        if shadbala and shadbala.get("Jupiter", {}).get("shadbala_ratio", 0) >= 1.1:
+            gc_mit.append("High Jupiter Shadbala protects wisdom and ethics")
+    gc_sev = (
+        "None (अनुपस्थित)" if not gc_node
+        else "Mild / Mitigated (सौम्य/नियंत्रित)" if (gc_mit or gc_orb > 12.0)
+        else "Strong (प्रबल)" if gc_orb <= 8.0 else "Moderate (मध्यम)"
+    )
+    guru_chandal = {
+        "present": gc_node is not None,
+        "node": gc_node,
+        "house": H("Jupiter") if gc_node else None,
+        "orb_deg": gc_orb,
+        "severity": gc_sev,
+        "mitigations": gc_mit,
+        "remedy_hi": "गुरुवार को विष्णु सहस्रनाम या 'ॐ बृं बृहस्पतये नमः' जप, केसर तिलक व गुरुजनों का सम्मान करें।" if gc_node else "उपाय आवश्यक नहीं।",
+        "status_hi": (
+            f"गुरु चांडाल योग ({gc_sev}): भाव {H('Jupiter')} में गुरु-{gc_node} युति ({gc_orb}° अंतर)। "
+            f"सकारात्मक रूप में यह लीक से हटकर सोच, शोध व आधुनिक तकनीक में सफलता देता है; नैतिक निर्णय व गुरु-मार्गदर्शन से इसका अशुभ पक्ष शांत रहता है।"
+            if gc_node else "गुरु चांडाल दोष अनुपस्थित।"
+        ),
+    }
+
+    # 5. SURYA & CHANDRA GRAHAN DOSHA (सूर्य व चंद्र ग्रहण दोष)
+    def eval_grahan(lum, label_hi):
+        nd = "Rahu" if pos[lum] == pos["Rahu"] else ("Ketu" if pos[lum] == pos["Ketu"] else None)
+        if not nd:
+            return {"present": False, "node": None, "orb_deg": None, "severity": "None (अनुपस्थित)", "mitigations": [], "status_hi": f"{label_hi} ग्रहण दोष अनुपस्थित।"}
+        orb = round(sep_deg(lum, nd), 2)
+        mits = []
+        if jup_aspects_sign(pos[lum]):
+            mits.append("Jupiter aspect protects the luminary")
+        if dignity(lum, pos[lum], deg=P[lum] % 30.0) in ("exalted", "own sign", "moolatrikona") or pos[lum] == d9(P[lum]):
+            mits.append(f"{lum} strong/Vargottama")
+        if orb > 14.0:
+            mits.append(f"Wide orb ({orb}°)")
+        sev = "Strong (प्रबल)" if orb <= 8.0 and not mits else ("Moderate (मध्यम)" if orb <= 14.0 else "Mild (आंशिक)")
+        return {
+            "present": True,
+            "node": nd,
+            "house": H(lum),
+            "orb_deg": orb,
+            "severity": sev,
+            "mitigations": mits,
+            "remedy_hi": "आदित्य हृदय स्तोत्र व सूर्य अर्घ्य (सूर्य ग्रहण हेतु) / शिव अभिषेक व चंद्र मंत्र (चंद्र ग्रहण हेतु)।" ,
+            "status_hi": f"{label_hi} ग्रहण दोष ({sev}): भाव {H(lum)} में {label_hi}-{nd} युति ({orb}° अंतर)।",
+        }
+
+    surya_grahan = eval_grahan("Sun", "सूर्य")
+    chandra_grahan = eval_grahan("Moon", "चंद्र")
+
+    # 6. SHRAPIT DOSHA (श्रापित दोष — शनि + राहु)
+    shrapit_conj = (pos["Saturn"] == pos["Rahu"])
+    shrapit_asp = (not shrapit_conj and sat_aspects_sign(pos["Rahu"]))
+    shrapit_orb = round(sep_deg("Saturn", "Rahu"), 2) if shrapit_conj else None
+    shrapit_mit = []
+    if shrapit_conj or shrapit_asp:
+        s_dig = dignity("Saturn", pos["Saturn"], deg=P["Saturn"] % 30.0)
+        if s_dig in ("exalted", "own sign", "moolatrikona"):
+            shrapit_mit.append(f"Saturn in {s_dig} turns karmic struggle into enduring mastery")
+        if jup_aspects_sign(pos["Rahu"]):
+            shrapit_mit.append("Jupiter's aspect on Rahu/Saturn softens karmic obstacles")
+    shrapit_sev = (
+        "Strong (प्रबल)" if shrapit_conj and shrapit_orb <= 10.0 and not shrapit_mit
+        else "Moderate (मध्यम)" if shrapit_conj
+        else "Mild — Aspect Only (आंशिक दृष्टि प्रभाव)" if shrapit_asp
+        else "None (अनुपस्थित)"
+    )
+    shrapit = {
+        "present": shrapit_conj,
+        "aspect_only": shrapit_asp,
+        "house": H("Saturn") if shrapit_conj else None,
+        "orb_deg": shrapit_orb,
+        "severity": shrapit_sev,
+        "mitigations": shrapit_mit,
+        "remedy_hi": "शनिवार को पीपल के नीचे तिल के तेल का दीपक, महामृत्युंजय मंत्र या हनुमान चालीसा पाठ एवं श्रमिकों की सेवा करें।" if (shrapit_conj or shrapit_asp) else "उपाय आवश्यक नहीं।",
+        "status_hi": (
+            f"श्रापित दोष ({shrapit_sev}): भाव {H('Saturn')} में शनि-राहु युति ({shrapit_orb}° अंतर) — निरंतर अनुशासन व सेवा से कर्मिक बाधा दूर होती है।"
+            if shrapit_conj else
+            f"आंशिक शनि-राहु दृष्टि प्रभाव (पूर्ण श्रापित दोष नहीं): शनि भाव {H('Saturn')} से राहु (भाव {H('Rahu')}) को देख रहे हैं।"
+            if shrapit_asp else "श्रापित दोष अनुपस्थित।"
+        ),
+    }
+
+    # 7. VISH YOGA & PUNARPHOO DOSHA (विष योग / पुनर्फू दोष — शनि-चंद्र)
+    sm_conj = (pos["Saturn"] == pos["Moon"])
+    sm_opp = ((pos["Saturn"] - pos["Moon"]) % 12 == 6)
+    sat_on_moon = sat_aspects_sign(pos["Moon"]) and not sm_conj and not sm_opp
+    moon_in_sat_sign = pos["Moon"] in (9, 10)
+    sm_orb = round(sep_deg("Saturn", "Moon"), 2) if sm_conj else None
+    vish_present = sm_conj or sm_opp
+    punarphoo_present = sm_conj or sm_opp or sat_on_moon
+    vp_mit = []
+    if punarphoo_present:
+        if jup_aspects_sign(pos["Moon"]):
+            vp_mit.append("Jupiter's aspect on Moon brings emotional resilience")
+        if dignity("Moon", pos["Moon"], deg=P["Moon"] % 30.0) in ("exalted", "own sign") or pos["Moon"] == d9(P["Moon"]):
+            vp_mit.append("Strong/Vargottama Moon stabilizes the mind")
+    vp_sev = (
+        "Strong (प्रबल)" if sm_conj and sm_orb <= 10.0 and not vp_mit
+        else "Moderate (मध्यम)" if vish_present
+        else "Mild — Punarphoo Aspect (आंशिक पुनर्फू प्रभाव)" if sat_on_moon
+        else "None (अनुपस्थित)"
+    )
+    vish_punarphoo = {
+        "vish_yoga_present": vish_present,
+        "punarphoo_present": punarphoo_present,
+        "type": (
+            "Saturn-Moon Conjunction (शनि-चंद्र युति)" if sm_conj
+            else "Saturn-Moon Mutual 1-7 Aspect (समसप्तक दृष्टि)" if sm_opp
+            else "Saturn 3rd/10th Aspect on Moon (शनि की चंद्र पर दृष्टि)" if sat_on_moon
+            else "None"
+        ),
+        "orb_deg": sm_orb,
+        "severity": vp_sev,
+        "mitigations": vp_mit,
+        "remedy_hi": "सोमवार को शिवलिंग पर जल/दूध, नियमित प्राणायाम (अति-चिंतन से बचाव) व विवाह/बड़े निर्णयों में धैर्य रखें।" if punarphoo_present else "उपाय आवश्यक नहीं।",
+        "status_hi": (
+            f"विष योग / पुनर्फू दोष ({vp_sev}): शनि-चंद्र संबंध के कारण कभी-कभी अकारण चिंता, भावनात्मक गंभीरता या विवाह/कार्यों में एक बार रुककर पुनः गति पकड़ने (Punarphoo) की प्रवृत्ति रहती है।"
+            if punarphoo_present else "विष योग एवं पुनर्फू दोष अनुपस्थित।"
+        ),
+    }
+
+    # 8. ANGARAK YOGA (अंगारक योग — मंगल + राहु/केतु)
+    ang_node = "Rahu" if pos["Mars"] == pos["Rahu"] else ("Ketu" if pos["Mars"] == pos["Ketu"] else None)
+    ang_orb = round(sep_deg("Mars", ang_node), 2) if ang_node else None
+    ang_mit = []
+    if ang_node:
+        if jup_aspects_sign(pos["Mars"]):
+            ang_mit.append("Jupiter aspect channels fiery energy constructively")
+        if dignity("Mars", pos["Mars"], deg=P["Mars"] % 30.0) in ("exalted", "own sign", "moolatrikona"):
+            ang_mit.append("Strong Mars gives high courage and technical/surgical mastery")
+    ang_sev = (
+        "None (अनुपस्थित)" if not ang_node
+        else "Strong (प्रबल)" if ang_orb <= 8.0 and not ang_mit
+        else "Moderate (मध्यम)" if ang_orb <= 15.0 else "Mild (आंशिक)"
+    )
+    angarak = {
+        "present": ang_node is not None,
+        "node": ang_node,
+        "house": H("Mars") if ang_node else None,
+        "orb_deg": ang_orb,
+        "severity": ang_sev,
+        "mitigations": ang_mit,
+        "remedy_hi": "मंगलवार को हनुमान चालीसा/सुंदरकांड पाठ, क्रोध व वाहन गति पर नियंत्रण एवं नियमित व्यायाम करें।" if ang_node else "उपाय आवश्यक नहीं।",
+        "status_hi": (
+            f"अंगारक योग ({ang_sev}): भाव {H('Mars')} में मंगल-{ang_node} युति ({ang_orb}° अंतर) — प्रचंड ऊर्जा व साहस देता है, परंतु क्रोध व जल्दबाजी पर संयम आवश्यक है।"
+            if ang_node else "अंगारक योग अनुपस्थित।"
+        ),
+    }
+
+    # 9. SHAKATA DOSHA & BHANGA (शकट दोष एवं भंग)
+    jup_from_moon = ((pos["Jupiter"] - pos["Moon"]) % 12) + 1
+    shakata_raw = jup_from_moon in (6, 8, 12)
+    shakata_bhanga = []
+    if shakata_raw:
+        if H("Jupiter") in (1, 4, 7, 10):
+            shakata_bhanga.append(f"Jupiter in Kendra from Lagna (House {H('Jupiter')}) cancels Shakata")
+        if dignity("Jupiter", pos["Jupiter"], deg=P["Jupiter"] % 30.0) in ("exalted", "own sign", "moolatrikona"):
+            shakata_bhanga.append("Strong Jupiter (own/exalted) cancels Shakata")
+        if dignity("Moon", pos["Moon"], deg=P["Moon"] % 30.0) in ("exalted", "own sign"):
+            shakata_bhanga.append("Strong Moon softens Shakata fluctuations")
+    shakata_eff = shakata_raw and len(shakata_bhanga) == 0
+    shakata = {
+        "present_raw": shakata_raw,
+        "cancelled_bhanga": shakata_raw and len(shakata_bhanga) > 0,
+        "present_effective": shakata_eff,
+        "jupiter_house_from_moon": jup_from_moon,
+        "bhanga_reasons": shakata_bhanga,
+        "remedy_hi": "गुरुवार को पीले फल/चने की दाल का दान एवं वित्तीय बैकअप (Emergency Fund) बनाए रखें।" if shakata_raw else "उपाय आवश्यक नहीं।",
+        "status_hi": (
+            f"शकट दोष सक्रिय (गुरु चंद्र से भाव {jup_from_moon} में): जीवन व धन में चक्रीय उतार-चढ़ाव के बाद पुनः उत्थान होता है; स्थिर बचत योजना रखें।"
+            if shakata_eff else
+            f"शकट दोष भंग (Cancelled): गुरु चंद्र से भाव {jup_from_moon} में हैं, परंतु {'; '.join(shakata_bhanga)} के कारण यह दोष निष्प्रभावी है।"
+            if shakata_raw else "शकट दोष अनुपस्थित।"
+        ),
+    }
+
+    active_list = []
+    if pitra["present"]:
+        active_list.append(f"Pitra Dosha ({pitra['severity']})")
+    if gandmool["present"] and gandmool["shanti_recommended"]:
+        active_list.append(f"Gandmool Dosha ({gandmool['nakshatra']} P{gandmool['pada']})")
+    if kemadruma["present_effective"]:
+        active_list.append("Kemadruma Dosha (Active)")
+    if guru_chandal["present"]:
+        active_list.append(f"Guru Chandal ({guru_chandal['severity']})")
+    if surya_grahan["present"]:
+        active_list.append(f"Surya Grahan ({surya_grahan['severity']})")
+    if chandra_grahan["present"]:
+        active_list.append(f"Chandra Grahan ({chandra_grahan['severity']})")
+    if shrapit["present"]:
+        active_list.append(f"Shrapit Dosha ({shrapit['severity']})")
+    if vish_punarphoo["punarphoo_present"]:
+        active_list.append(f"Vish/Punarphoo ({vish_punarphoo['severity']})")
+    if angarak["present"]:
+        active_list.append(f"Angarak Yoga ({angarak['severity']})")
+    if shakata["present_effective"]:
+        active_list.append("Shakata Dosha (Active)")
+
+    return {
+        "active_doshas_summary": active_list,
+        "total_active_count": len(active_list),
+        "pitra_dosha": pitra,
+        "gandmool_dosha": gandmool,
+        "kemadruma_dosha": kemadruma,
+        "guru_chandal_dosha": guru_chandal,
+        "surya_grahan_dosha": surya_grahan,
+        "chandra_grahan_dosha": chandra_grahan,
+        "shrapit_dosha": shrapit,
+        "vish_and_punarphoo_dosha": vish_punarphoo,
+        "angarak_yoga": angarak,
+        "shakata_dosha": shakata,
+    }
+
+
 def chart(p):
     dt, jd, P, retro, asc, speeds, lats = raw_chart(p)
     la = sign(asc)
@@ -2267,6 +2693,7 @@ def chart(p):
 
     mangal_info = mangal(P, asc)
     kaal_sarp_info = compute_kaal_sarp_dosha(P, asc, planets)
+    natal_doshas_info = compute_natal_doshas(P, asc, planets, shadbala)
     diagnostics = compute_life_diagnostics(P, asc, shadbala, sav, jaimini, func_nature, mangal_info, retro=retro)
     asc_sg = check_sandhi_and_gandanta(asc)
 
@@ -2304,6 +2731,7 @@ def chart(p):
         "yogas": yogas(P, asc),
         "mangal_dosha": mangal_info,
         "kaal_sarp_dosha": kaal_sarp_info,
+        "natal_doshas": natal_doshas_info,
         "life_diagnostics_and_upayas": diagnostics,
         "dasha": dasha_tree(P["Moon"], dt),
         "yogini_dasha": compute_yogini_dasha(P["Moon"], dt),
@@ -2373,13 +2801,57 @@ GT = {
 ND = ["Adi", "Madhya", "Antya", "Antya", "Madhya", "Adi"]
 
 
+RAJJU_CYCLE = [
+    ("Pada (पाद रज्जु)", "Arohana (आरोहण)", "यात्रा/प्रवास में सतर्कता"),
+    ("Kati (कटि रज्जु)", "Arohana (आरोहण)", "आर्थिक व धन-प्रबंधन में सतर्कता"),
+    ("Nabhi (नाभि रज्जु)", "Arohana (आरोहण)", "संतान व पारिवारिक सुख में सतर्कता"),
+    ("Kantha (कंठ रज्जु)", "Arohana (आरोहण)", "वधू के स्वास्थ्य व दांपत्य शांति हेतु महत्वपूर्ण"),
+    ("Siro (शिरो रज्जु)", "Peak (शिखर)", "वर के स्वास्थ्य व दीर्घायु हेतु अत्यंत महत्वपूर्ण"),
+    ("Kantha (कंठ रज्जु)", "Avarohana (अवरोहण)", "वधू के स्वास्थ्य व दांपत्य शांति हेतु महत्वपूर्ण"),
+    ("Nabhi (नाभि रज्जु)", "Avarohana (अवरोहण)", "संतान व पारिवारिक सुख में सतर्कता"),
+    ("Kati (कटि रज्जु)", "Avarohana (अवरोहण)", "आर्थिक व धन-प्रबंधन में सतर्कता"),
+    ("Pada (पाद रज्जु)", "Avarohana (अवरोहण)", "यात्रा/प्रवास में सतर्कता"),
+]
+
+VEDHA_PAIRS = [
+    (0, 17), (1, 16), (2, 15), (3, 14),
+    (5, 21), (6, 20), (7, 19), (8, 18),
+    (9, 26), (10, 25), (11, 24), (12, 23),
+]
+VEDHA_SIRO_TRIAD = {4, 13, 22}
+
+
+def _has_vedha(n1, n2):
+    if n1 == n2:
+        return False
+    if n1 in VEDHA_SIRO_TRIAD and n2 in VEDHA_SIRO_TRIAD:
+        return True
+    pair = (min(n1, n2), max(n1, n2))
+    return pair in VEDHA_PAIRS
+
+
+def _graha_maitri_pts(l1, l2):
+    if l1 == l2:
+        return 5.0
+    return {
+        ("F", "F"): 5.0, ("F", "N"): 4.0, ("N", "N"): 3.0,
+        ("E", "F"): 1.0, ("E", "N"): 0.5, ("E", "E"): 0.0,
+    }[tuple(sorted([rel(l1, l2), rel(l2, l1)]))]
+
+
 def match(a, b):
-    """a = bride, b = groom (the bundled Gana table is keyed (bride, groom))."""
+    """
+    Comprehensive Vedic Marriage Matching (Ashtakoota + Dashakoota + Dosha Parihara + D9/7th Synastry).
+    a = bride, b = groom (the bundled Gana table is keyed (bride, groom)).
+    """
     _, _, PA, _, AA, _, _ = raw_chart(a)
     _, _, PB, _, AB, _, _ = raw_chart(b)
     gm, bm = PA["Moon"], PB["Moon"]
     gs, bs = sign(gm), sign(bm)
     gn, bn = nak(gm), nak(bm)
+    gp, bp = pada(gm), pada(bm)
+
+    # 1. Core 8-Koota (Ashtakoota — 36 Gunas)
     s = {}
     s["varna"] = 1 if VAR[bs] >= VAR[gs] else 0
     gv, bv = vashya(gs, gm % 30), vashya(bs, bm % 30)
@@ -2389,42 +2861,327 @@ def match(a, b):
     s["tara"] = (0 if r1 in (3, 5, 7) else 1.5) + (0 if r2 in (3, 5, 7) else 1.5)
     s["yoni"] = YM[AN.index(YONI[gn])][AN.index(YONI[bn])]
     gl, bl = SIGNLORD[gs], SIGNLORD[bs]
-    s["graha_maitri"] = 5 if gl == bl else {
-        ("F", "F"): 5, ("F", "N"): 4, ("N", "N"): 3, ("E", "F"): 1, ("E", "N"): 0.5, ("E", "E"): 0
-    }[tuple(sorted([rel(gl, bl), rel(bl, gl)]))]
+    s["graha_maitri"] = _graha_maitri_pts(gl, bl)
     s["gana"] = GT[(GANA[gn], GANA[bn])]
     d1 = ((bs - gs) % 12) + 1
     d2 = ((gs - bs) % 12) + 1
     s["bhakoot"] = 0 if (d1, d2) in [(2, 12), (12, 2), (5, 9), (9, 5), (6, 8), (8, 6)] else 7
-    s["nadi"] = 0 if ND[gn % 6] == ND[bn % 6] else 8
+    nadi_a, nadi_b = ND[gn % 6], ND[bn % 6]
+    s["nadi"] = 0 if nadi_a == nadi_b else 8
     tot = sum(s.values())
+
+    # D9 (Navamsha) Moon signs & lords for Parihara and synastry
+    d9_gs, d9_bs = d9(gm), d9(bm)
+    d9_gl, d9_bl = SIGNLORD[d9_gs], SIGNLORD[d9_bs]
+    d9_maitri = _graha_maitri_pts(d9_gl, d9_bl)
+
+    # 2. NADI DOSHA & PARIHARA (नाड़ी दोष परिहार)
+    nadi_present = (s["nadi"] == 0)
+    nadi_cancels = []
+    if nadi_present:
+        if gs == bs and gn != bn:
+            nadi_cancels.append("Same Rashi, Different Nakshatra (एकराशि भिन्न नक्षत्र — शास्त्रीय नाड़ी परिहार)")
+        elif gn == bn and gs != bs:
+            nadi_cancels.append("Same Nakshatra, Different Rashi (एकनक्षत्र भिन्न राशि — शास्त्रीय नाड़ी परिहार)")
+        elif gn == bn and gs == bs and gp != bp:
+            nadi_cancels.append(f"Different Nakshatra Pada (पाद भेद: वधू चरण {gp}, वर चरण {bp} — मुहूर्त चिंतामणि परिहार)")
+        if gl in ("Jupiter", "Venus", "Mercury") and bl in ("Jupiter", "Venus", "Mercury") and d9_maitri >= 4:
+            nadi_cancels.append("Benefic Moon lords with strong Navamsha Maitri (शुभ ग्रह मैत्री आंशिक शमन)")
+    nadi_cancelled = nadi_present and any(
+        "Same Rashi" in x or "Same Nakshatra" in x or "Different Nakshatra Pada" in x for x in nadi_cancels
+    )
+    nadi_dosha = {
+        "present": nadi_present,
+        "nadi_pair": [nadi_a, nadi_b],
+        "cancelled": nadi_cancelled,
+        "cancellation_reasons": nadi_cancels,
+        "effective_status": (
+            "Absent (दोष नहीं — उत्तम 8/8)" if not nadi_present
+            else "Cancelled / Parihara Applied (नाड़ी दोष परिहार — मान्य)" if nadi_cancelled
+            else "Active — High Caution (सक्रिय नाड़ी दोष — स्वास्थ्य/संतान जांच व महामृत्युंजय/नाड़ी शांति आवश्यक)"
+        ),
+        "explanation_hi": (
+            f"दोनों की {nadi_a} नाड़ी है, परंतु {'; '.join(nadi_cancels)} के कारण शास्त्रीय नाड़ी दोष परिहार लागू होता है।"
+            if nadi_cancelled else
+            f"दोनों की समान {nadi_a} नाड़ी होने से नाड़ी दोष (0/8) बन रहा है। विवाह पूर्व स्वास्थ्य/रक्त-समूह (Rh factor) जांच व वैदिक महामृत्युंजय/स्वर्ण-दान शांति अवश्य करें।"
+            if nadi_present else
+            f"नाड़ी भिन्न ({nadi_a} – {nadi_b}) होने से 8/8 पूर्ण गुण प्राप्त हैं — संतान व स्वास्थ्य के लिए श्रेष्ठ।"
+        ),
+    }
+
+    # 3. BHAKOOT DOSHA & PARIHARA (भकूट दोष परिहार)
+    bhakoot_present = (s["bhakoot"] == 0)
+    bh_pair = tuple(sorted((d1, d2)))
+    bh_subtype = (
+        "Shadashtaka (षडाष्टक 6–8)" if bh_pair == (6, 8)
+        else "Dwirdwadasha (द्विर्द्वादश 2–12)" if bh_pair == (2, 12)
+        else "Nava-Panchama (नव-पंचम 5–9)" if bh_pair == (5, 9)
+        else "None"
+    )
+    bh_cancels = []
+    if bhakoot_present:
+        if gl == bl:
+            bh_cancels.append(f"Same Moon Rashi Lord ({gl} — एकराशीश होने से 100% भकूट दोष परिहार)")
+        elif s["graha_maitri"] >= 4:
+            bh_cancels.append(f"Mutual Friendly Moon Lords ({gl}–{bl}, Graha Maitri {s['graha_maitri']}/5 — मित्र भकूट परिहार)")
+        if d9_maitri >= 4:
+            bh_cancels.append(f"Friendly Navamsha (D9) Moon Lords ({d9_gl}–{d9_bl}) support emotional harmony")
+        if bh_pair == (5, 9):
+            bh_cancels.append("Nava-Panchama (5–9) is considered benign/supportive for Dharma & compatibility when Graha Maitri is positive")
+    bh_cancelled = bhakoot_present and (gl == bl or s["graha_maitri"] >= 4)
+    bhakoot_dosha = {
+        "present": bhakoot_present,
+        "moon_sign_relation": [d1, d2],
+        "subtype": bh_subtype,
+        "cancelled": bh_cancelled,
+        "cancellation_reasons": bh_cancels,
+        "effective_status": (
+            "Absent (दोष नहीं — उत्तम 7/7)" if not bhakoot_present
+            else f"Cancelled / Parihara ({bh_subtype} परिहार — शुभ)" if bh_cancelled
+            else f"Active — {bh_subtype} (सक्रिय भकूट दोष — वित्तीय/वैचारिक सामंजस्य पर ध्यान दें)"
+        ),
+        "explanation_hi": (
+            f"{bh_subtype} भकूट दोष बन रहा है, परंतु {'; '.join(bh_cancels)} के कारण यह दोष पूर्णतः निरस्त (परिहार) हो जाता है।"
+            if bh_cancelled else
+            f"सक्रिय {bh_subtype} (शत्रु-राशीश {gl}–{bl}) भकूट दोष है; दांपत्य संवाद, व्यय नियंत्रण और गुरु/शुक्र शांति उपाय अपनाएँ।"
+            if bhakoot_present else
+            f"चंद्र राशियों का {d1}–{d2} संबंध शुभ है (7/7 पूर्ण भकूट गुण)।"
+        ),
+    }
+
+    # 4. GANA DOSHA & PARIHARA (गण दोष परिहार)
+    gana_present = (s["gana"] == 0)
+    gana_cancels = []
+    if gana_present:
+        if s["graha_maitri"] >= 4:
+            gana_cancels.append(f"Strong Graha Maitri ({s['graha_maitri']}/5) neutralizes temperament friction")
+        if d9_maitri >= 4:
+            gana_cancels.append(f"Navamsha Moon lords ({d9_gl}–{d9_bl}) are friendly")
+        if not nadi_dosha["present"] and (not bhakoot_present or bh_cancelled):
+            gana_cancels.append("Clean Nadi & Bhakoot provide strong marital cushion")
+    gana_cancelled = gana_present and (s["graha_maitri"] >= 4 or (d9_maitri >= 4 and not nadi_present))
+    gana_dosha = {
+        "present": gana_present,
+        "gana_pair": [GANA[gn], GANA[bn]],
+        "cancelled": gana_cancelled,
+        "cancellation_reasons": gana_cancels,
+        "effective_status": (
+            "Absent (दोष नहीं)" if not gana_present
+            else "Mitigated / Cancelled (ग्रह मैत्री से गण दोष शमन)" if gana_cancelled
+            else "Active (सक्रिय गण दोष — स्वभाव व जीवनशैली में धैर्य व समझ आवश्यक)"
+        ),
+    }
+
+    # 5. COUPLE MANGAL DOSHA CROSS-CANCELLATION ENGINE (युगल मांगलिक परिहार)
+    m_bride = mangal(PA, AA)
+    m_groom = mangal(PB, AB)
+    b_m = m_bride["present"]
+    g_m = m_groom["present"]
+
+    def check_malefic_counterbalance(P_partner, A_partner):
+        la_p = sign(A_partner)
+        mo_p = sign(P_partner["Moon"])
+        bad_h = (1, 4, 7, 8, 12)
+        lagna_hits = []
+        moon_hits = []
+        for mal in ("Saturn", "Rahu", "Ketu", "Sun"):
+            hl = (sign(P_partner[mal]) - la_p) % 12 + 1
+            hm = (sign(P_partner[mal]) - mo_p) % 12 + 1
+            if hl in bad_h:
+                lagna_hits.append(f"{mal} in Lagna H{hl}")
+            if hm in bad_h:
+                moon_hits.append(f"{mal} in Moon H{hm}")
+        return lagna_hits, moon_hits
+
+    mangal_cancels = []
+    if not b_m and not g_m:
+        m_mismatch = False
+        m_cancelled = True
+        m_eff = "Both Non-Manglik (दोनों अमांगलिक — मांगलिक दोष मुक्त)"
+        m_verdict_hi = "वर और वधू दोनों लग्न कुंडली से अमांगलिक हैं — मांगलिक मिलान पूर्णतः शुभ है।"
+    elif b_m and g_m:
+        m_mismatch = False
+        m_cancelled = True
+        mangal_cancels.append("Sam-Manglik Parihara: Both Bride & Groom are Lagna Manglik (सम-मांगलिक परिहार — दोष निरस्त)")
+        m_eff = "Cancelled — Both Manglik (सम-मांगलिक मिलान — उत्तम)"
+        m_verdict_hi = (
+            f"दोनों जातक लग्न मांगलिक हैं (वधू: भाव {m_bride['from_lagna']}, वर: भाव {m_groom['from_lagna']}) — "
+            f"शास्त्रीय सम-मांगलिक नियम से मांगलिक दोष आपस में पूर्णतः निरस्त हो जाता है।"
+        )
+    else:
+        m_mismatch = True
+        manglik_side = "Bride (वधू)" if b_m else "Groom (वर)"
+        non_manglik_side = "Groom (वर)" if b_m else "Bride (वधू)"
+        P_nm, A_nm = (PB, AB) if b_m else (PA, AA)
+        m_obj = m_bride if b_m else m_groom
+        l_hits, mo_hits = check_malefic_counterbalance(P_nm, A_nm)
+        if l_hits:
+            mangal_cancels.append(f"Malefic Counter-Balance in {non_manglik_side} Lagna chart ({', '.join(l_hits)}) cancels Mangal mismatch (शनि/राहु/केतु/सूर्य परिहार)")
+        elif mo_hits:
+            mangal_cancels.append(f"Secondary Moon-chart counter-balance in {non_manglik_side} ({', '.join(mo_hits)}) softens mismatch")
+        if m_obj["mitigations"]:
+            mangal_cancels.append(f"Intrinsic mitigation on {manglik_side} Mars: {'; '.join(m_obj['mitigations'])}")
+
+        # Severe 7th/8th Lagna Manglik needs Lagna-level counter-balance to cancel cleanly
+        is_severe = m_obj["from_lagna"] in (7, 8)
+        m_cancelled = bool(l_hits) if is_severe else (bool(l_hits) or (bool(mo_hits) and bool(m_obj["mitigations"])))
+        if m_cancelled:
+            m_eff = "Cancelled via Malefic Counter-Balance (पापग्रह संतुलन से मांगलिक परिहार)"
+            m_verdict_hi = (
+                f"{manglik_side} मांगलिक (भाव {m_obj['from_lagna']}) हैं और {non_manglik_side} अमांगलिक हैं, "
+                f"परंतु {non_manglik_side} की कुंडली में {', '.join(l_hits or mo_hits)} होने से शास्त्रीय पापग्रह संतुलन परिहार द्वारा मांगलिक दोष का शमन हो जाता है।"
+            )
+        else:
+            m_eff = f"Active Mangal Mismatch ({manglik_side} Manglik vs {non_manglik_side} Non-Manglik — कुंभ/अर्क विवाह व मंगल शांति आवश्यक)"
+            m_verdict_hi = (
+                f"{manglik_side} लग्न मांगलिक (भाव {m_obj['from_lagna']}) हैं जबकि {non_manglik_side} अमांगलिक हैं और पर्याप्त पापग्रह प्रति-संतुलन नहीं है। "
+                f"अतः विवाह से पूर्व योग्य आचार्य से सप्तम भाव/नवांश जांच एवं मंगल शांति/कुंभ-अर्क विवाह अवश्य कराएँ।"
+            )
+
+    couple_mangal_dosha = {
+        "bride_lagna_manglik": b_m,
+        "groom_lagna_manglik": g_m,
+        "mismatch_present": m_mismatch,
+        "cancelled": m_cancelled,
+        "cancellation_reasons": mangal_cancels,
+        "effective_status": m_eff,
+        "verdict_hi": m_verdict_hi,
+    }
+
+    # 6. RAJJU, VEDHA, MAHENDRA & STREE DEERGHA (अतिरिक्त शास्त्रीय कूट)
+    raj_b_name, raj_b_dir, raj_b_theme = RAJJU_CYCLE[gn % 9]
+    raj_g_name, raj_g_dir, _ = RAJJU_CYCLE[bn % 9]
+    same_rajju = (raj_b_name == raj_g_name)
+    rajju_opposite_dir = same_rajju and (raj_b_dir != raj_g_dir) and ("Siro" not in raj_b_name)
+    rajju_dosha = {
+        "present": same_rajju,
+        "bride_rajju": f"{raj_b_name} — {raj_b_dir}",
+        "groom_rajju": f"{raj_g_name} — {raj_g_dir}",
+        "softened_by_opposite_direction": rajju_opposite_dir,
+        "severity": (
+            "None (उत्तम — भिन्न रज्जु)" if not same_rajju
+            else "High (समान शिरो/कंठ रज्जु — विशेष सावधानी)" if ("Siro" in raj_b_name or "Kantha" in raj_b_name) and not rajju_opposite_dir
+            else "Mild / Mitigated (आरोहण-अवरोहण भेद से सौम्य)" if rajju_opposite_dir
+            else "Moderate (समान रज्जु — " + raj_b_theme + ")"
+        ),
+    }
+
+    vedha_present = _has_vedha(gn, bn)
+    vedha_dosha = {
+        "present": vedha_present,
+        "nakshatra_pair": [f"{NAK[gn]} ({NAK_HI[gn]})", f"{NAK[bn]} ({NAK_HI[bn]})"],
+        "status_hi": (
+            f"वेध दोष सक्रिय ({NAK_HI[gn]} – {NAK_HI[bn]}): आपसी सामंजस्य व संवाद में विशेष धैर्य व नक्षत्र शांति अनुशंसित।"
+            if vedha_present else "वेध दोष अनुपस्थित (शुभ)।"
+        ),
+    }
+
+    nak_dist_b_to_g = ((bn - gn) % 27) + 1
+    mahendra_ok = nak_dist_b_to_g in (4, 7, 10, 13, 16, 19, 22, 25)
+    stree_deergha_ok = nak_dist_b_to_g > 13
+
+    # 7. NAVAMSHA (D9), LAGNA & 7TH-HOUSE SYNASTRY
+    la_a, la_b = sign(AA), sign(AB)
+    lagna_rel = ((la_b - la_a) % 12) + 1
+    l7_a, l7_b = SIGNLORD[(la_a + 6) % 12], SIGNLORD[(la_b + 6) % 12]
+    l1_a, l1_b = SIGNLORD[la_a], SIGNLORD[la_b]
+    d9_la_a, d9_la_b = d9(AA), d9(AB)
+    synastry = {
+        "bride_lagna": SIGNS[la_a],
+        "groom_lagna": SIGNS[la_b],
+        "lagna_house_distance": lagna_rel,
+        "lagna_lords_maitri": _graha_maitri_pts(l1_a, l1_b),
+        "seventh_lords_maitri": _graha_maitri_pts(l7_a, l7_b),
+        "d9_lagna_pair": [SIGNS[d9_la_a], SIGNS[d9_la_b]],
+        "d9_moon_pair": [SIGNS[d9_gs], SIGNS[d9_bs]],
+        "d9_moon_lords_maitri": d9_maitri,
+        "bride_jupiter_dignity": dignity("Jupiter", sign(PA["Jupiter"]), deg=PA["Jupiter"] % 30.0),
+        "groom_venus_dignity": dignity("Venus", sign(PB["Venus"]), deg=PB["Venus"] % 30.0),
+        "kaal_sarp_comparison": {
+            "bride": compute_kaal_sarp_dosha(PA, AA)["variant"],
+            "groom": compute_kaal_sarp_dosha(PB, AB)["variant"],
+        },
+    }
+
+    # 8. UNIFIED OVERALL MARRIAGE VERDICT
+    # Effective adjusted score credits cancelled Bhakoot/Nadi/Gana transparently while keeping raw `total` intact
+    eff_bonus = (8 if nadi_cancelled else 0) + (7 if bh_cancelled else 0) + (3 if gana_cancelled else 0)
+    effective_score = min(36.0, tot + eff_bonus)
+
+    active_blockers = []
+    if nadi_present and not nadi_cancelled:
+        active_blockers.append("Active Nadi Dosha (नाड़ी दोष)")
+    if bhakoot_present and not bh_cancelled:
+        active_blockers.append(f"Active Bhakoot Dosha ({bh_subtype})")
+    if m_mismatch and not m_cancelled:
+        active_blockers.append("Active Mangal Dosha Mismatch (मांगलिक असंतुलन)")
+    if same_rajju and ("Siro" in raj_b_name or "Kantha" in raj_b_name) and not rajju_opposite_dir:
+        active_blockers.append(f"Severe Rajju Dosha ({raj_b_name})")
+    if vedha_present:
+        active_blockers.append("Vedha Dosha (वेध दोष)")
+
+    if effective_score >= 24 and not active_blockers:
+        verdict_band = "Highly Recommended (उत्तम एवं शुभ मिलान)"
+    elif effective_score >= 18 and len(active_blockers) == 0:
+        verdict_band = "Recommended (शुभ / अनुकूल मिलान)"
+    elif effective_score >= 18 and len(active_blockers) == 1:
+        verdict_band = "Conditional — Proceed After Remedy & D9 Review (सशर्त मिलान — उपाय सहित विचारणीय)"
+    else:
+        verdict_band = "Caution / Not Recommended Without Deep Consultation (उच्च दोष — विशेष ज्योतिषीय परामर्श आवश्यक)"
+
+    verdict_hi = (
+        f"अष्टकूट गुण मिलान: {tot}/36 (परिहार सहित प्रभावी अंक: {effective_score}/36) — निर्णय: {verdict_band}। "
+        + (f"सक्रिय प्रमुख दोष: {', '.join(active_blockers)}। " if active_blockers else "कोई भी प्रमुख अनिरस्त युगल दोष (नाड़ी/भकूट/मांगलिक/वेध) सक्रिय नहीं है। ")
+        + m_verdict_hi
+    )
+
     return {
         "scores": s,
         "total": tot,
+        "effective_total_after_parihara": effective_score,
         "out_of": 36,
         "percent": round(tot / 36 * 100),
         "band": "good (24+)" if tot >= 24 else "acceptable (18-23.5)" if tot >= 18 else "weak (<18)",
         "detail": {
-            "bride_moon": f"{SIGNS[gs]} / {NAK[gn]}",
-            "groom_moon": f"{SIGNS[bs]} / {NAK[bn]}",
+            "bride_moon": f"{SIGNS[gs]} / {NAK[gn]} (Pada {gp})",
+            "groom_moon": f"{SIGNS[bs]} / {NAK[bn]} (Pada {bp})",
             "vashya": [gv, bv],
             "tara_remainders": [r1, r2],
             "yoni": [YONI[gn], YONI[bn]],
             "moon_lords": [gl, bl],
             "gana": [GANA[gn], GANA[bn]],
             "moon_sign_relation": [d1, d2],
-            "nadi": [ND[gn % 6], ND[bn % 6]],
+            "nadi": [nadi_a, nadi_b],
         },
-        "mangal": {"bride": mangal(PA, AA), "groom": mangal(PB, AB)},
+        "mangal": {"bride": m_bride, "groom": m_groom},
+        "couple_doshas_and_parihara": {
+            "nadi_dosha": nadi_dosha,
+            "bhakoot_dosha": bhakoot_dosha,
+            "gana_dosha": gana_dosha,
+            "couple_mangal_dosha": couple_mangal_dosha,
+            "rajju_dosha": rajju_dosha,
+            "vedha_dosha": vedha_dosha,
+            "mahendra_koota": {"favorable": mahendra_ok, "nakshatra_count": nak_dist_b_to_g},
+            "stree_deergha": {"favorable": stree_deergha_ok, "nakshatra_count": nak_dist_b_to_g},
+        },
+        "synastry_d1_d9": synastry,
+        "overall_marriage_verdict": {
+            "rating": verdict_band,
+            "raw_score": tot,
+            "effective_score_after_parihara": effective_score,
+            "active_uncancelled_doshas": active_blockers,
+            "verdict_hi": verdict_hi,
+        },
         "lord_links": {
-            "bride_7th_lord": SIGNLORD[(sign(AA) + 6) % 12],
-            "groom_7th_lord": SIGNLORD[(sign(AB) + 6) % 12],
-            "bride_lagna_lord": SIGNLORD[sign(AA)],
-            "groom_lagna_lord": SIGNLORD[sign(AB)],
+            "bride_7th_lord": l7_a,
+            "groom_7th_lord": l7_b,
+            "bride_lagna_lord": l1_a,
+            "groom_lagna_lord": l1_b,
         },
         "caveats": [
             "Gana for Deva bride / Rakshasa groom is scored 0 or 1 depending on source; this engine uses 1",
             "Moon-based scores change if a birth time error moves the Moon sign or nakshatra",
+            "Raw Ashtakoota score (total) is preserved strictly alongside effective_total_after_parihara for full transparency",
         ],
     }
 
