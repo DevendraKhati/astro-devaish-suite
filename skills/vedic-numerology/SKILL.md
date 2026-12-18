@@ -15,7 +15,7 @@ Unless the user explicitly requests a different format or language:
 1. **Brand Identity:** Always brand reports as **`Astro DevAish`** and embed the circular logo (`/home/antigravity/channels4_profile.jpg`) as a base64 data URI in the header banner and page footers (fall back cleanly to a styled SVG emblem if the image file is absent).
 2. **Default Language:** **Hindi (देवनागरी — Simple, clear, traditional & practical Hindi)** by default. Switch to **Hinglish** or **English** only when explicitly requested by the user.
 3. **Mandatory Devanagari Font Embedding:** Always embed `/home/antigravity/.local/share/fonts/NotoSansDevanagari_0.woff2` as a base64 `@font-face` data URI inside the HTML before compiling via headless Chrome (`google-chrome --headless --disable-gpu --no-sandbox --no-pdf-header-footer --print-to-pdf=...`) so Hindi text never renders as tofu boxes (`[][]`). Visually verify rendered pages with `pdftoppm -png -r 150` + `view_file`.
-4. **No Marketing or Meta Labels:** Keep predictions direct, honest, and grounded, but **NEVER** print meta-labels like `(बिना शुगरकोटिंग)` or `(No-Sugarcoating)` anywhere in the title, header, footer, or body.
+4. **Uncompromising Truth — Zero Sugarcoating (No Meta-Labels):** ALWAYS deliver the direct, unfiltered truth about anti-number clashes, weak Driver–Conductor combinations, over-repetition imbalances, and unfavorable name/mobile totals — **never sugarcoat** clear friction or risk, while remaining factual and **NEVER** printing meta-labels like `(बिना शुगरकोटिंग)` or `(No-Sugarcoating)`.
 5. **Compute with `scripts/numerology.py` — Never from Memory:** Always execute `scripts/numerology.py` and read its complete JSON output before writing any analysis or building a PDF.
 
 ---

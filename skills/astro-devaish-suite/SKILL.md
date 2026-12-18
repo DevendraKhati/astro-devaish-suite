@@ -19,7 +19,7 @@ Unless the user explicitly requests a different format or language:
    - **12-Page A4 Portrait PDF Report (`पृष्ठ X / 12`)** — Extended Deep-Dive Mode.
    - **Full Report (`16–20 Pages` Master Edition — `पृष्ठ X / N`)** — Complete Shastric + Anka-Jyotish Master Edition.
 4. **Mandatory Devanagari Font Embedding:** Always embed `/home/antigravity/.local/share/fonts/NotoSansDevanagari_0.woff2` (or system `Noto Sans Devanagari`) inside the HTML before compiling via headless Chrome (`google-chrome --headless=new --disable-gpu --no-sandbox --no-pdf-header-footer --print-to-pdf=...`) so Hindi text never renders as tofu boxes (`[][]`). Visually verify rendered pages with `pdftoppm -png -r 110` + `view_file`.
-5. **No Marketing or Meta Labels:** Keep predictions direct, honest, and scripturally accurate, but **NEVER** print meta-labels like `(बिना शुगरकोटिंग)` or `(No-Sugarcoating)` anywhere in the title, header, footer, or body.
+5. **Uncompromising Truth — Zero Sugarcoating (No Meta-Labels):** ALWAYS deliver the direct, unfiltered, scripturally accurate truth — **never sugarcoat** serious natal afflictions, failed Papasamya (`Bride > Groom`), unresolved Ashtama/Saptama (7th/8th house) Manglik mismatches, Vadha/Naidhana Tara, stacked multi-layer `2–12`/`6–8` axes, D9 7th-lord/8th/12th-house marital afflictions, or risky upcoming Dasha windows. State clearly when a match is **Not Advisable / High Risk** rather than hiding behind lenient cancellations or high raw Guna totals. Remain respectful, factual, and evidence-backed, and **NEVER** print meta-labels like `(बिना शुगरकोटिंग)` or `(No-Sugarcoating)` in titles, headers, footers, or body text.
 
 ---
 

@@ -2880,10 +2880,147 @@ def _graha_maitri_pts(l1, l2):
     }[tuple(sorted([rel(l1, l2), rel(l2, l1)]))]
 
 
+def compute_papasamya(P, asc):
+    """
+    Classical Papasamya (पापसाम्य — Sun, Mars, Saturn, Rahu in H1,2,4,7,8,12 from Lagna=1, Moon=0.5, Venus=0.25).
+    Ketu is excluded from standard Kerala/Parashari Papasamya count and reported separately for transparency.
+    """
+    la = sign(asc)
+    mo = sign(P["Moon"])
+    ve = sign(P["Venus"])
+    bad_h = (1, 2, 4, 7, 8, 12)
+    score = 0.0
+    details = []
+    heavy_lagna = []
+    weak_lagna = []
+    for pl in ("Sun", "Mars", "Saturn", "Rahu"):
+        ps = sign(P[pl])
+        hl = (ps - la) % 12 + 1
+        hm = (ps - mo) % 12 + 1
+        hv = (ps - ve) % 12 + 1
+        if hl in bad_h:
+            score += 1.0
+            details.append(f"{pl} Lagna H{hl}(+1.0)")
+            if hl in (1, 4, 7, 8, 12):
+                if pl in ("Mars", "Saturn", "Rahu"):
+                    heavy_lagna.append(f"{pl} in Lagna H{hl}")
+                else:
+                    sg = check_sandhi_and_gandanta(P["Sun"])
+                    s_dig = dignity("Sun", ps, deg=P["Sun"] % 30.0)
+                    tag = " [weak/Sandhi-Gandanta]" if (sg.get("rashi_sandhi") or sg.get("gandanta") or s_dig == "debilitated") else ""
+                    weak_lagna.append(f"Sun in Lagna H{hl}{tag}")
+        if hm in bad_h:
+            score += 0.5
+            details.append(f"{pl} Moon H{hm}(+0.5)")
+        if hv in bad_h:
+            score += 0.25
+            details.append(f"{pl} Venus H{hv}(+0.25)")
+    kl = (sign(P["Ketu"]) - la) % 12 + 1
+    ketu_note = f"Ketu in Lagna H{kl} (excluded from standard Papasamya)" if kl in (1, 4, 7, 8, 12) else None
+    return {
+        "total_papa_points": round(score, 2),
+        "heavy_lagna_malefics_1_4_7_8_12": heavy_lagna,
+        "weak_lagna_sun_1_4_7_8_12": weak_lagna,
+        "ketu_note": ketu_note,
+        "details": details,
+    }
+
+
+def _audit_marriage_integrity(P, asc, role="Bride"):
+    """
+    Brutally honest D1 + D9 individual marital integrity audit (zero sugarcoating).
+    Checks 7th lord, Venus/Jupiter Karakas, D9 7th lord & D9 8th/12th stress, Vish/Amavasya Moon, and nodal-Moon axis.
+    """
+    la = sign(asc)
+    d9_la = d9(asc)
+    pos = {k: sign(v) for k, v in P.items()}
+    d9_pos = {k: d9(v) for k, v in P.items()}
+    H1 = lambda k: (pos[k] - la) % 12 + 1
+    H9 = lambda k: (d9_pos[k] - d9_la) % 12 + 1
+
+    l1 = SIGNLORD[la]
+    l7 = SIGNLORD[(la + 6) % 12]
+    d9_l1 = SIGNLORD[d9_la]
+    d9_l7 = SIGNLORD[(d9_la + 6) % 12]
+    flags = []
+
+    # 1. D1 7th lord in Dusthana (6, 8, 12) or debilitated
+    h7l = H1(l7)
+    d7l = dignity(l7, pos[l7], deg=P[l7] % 30.0)
+    if h7l in (6, 8, 12):
+        flags.append(f"{role}: D1 7th lord {l7} placed in Dusthana H{h7l} (marital turbulence/strain)")
+    if d7l == "debilitated":
+        flags.append(f"{role}: D1 7th lord {l7} is debilitated")
+
+    # 2. Venus (Kalatra Karaka) condition
+    v_dig = dignity("Venus", pos["Venus"], deg=P["Venus"] % 30.0)
+    v_deg = P["Venus"] % 30.0
+    v_mrita = (pos["Venus"] % 2 == 0 and v_deg >= 24.0) or (pos["Venus"] % 2 == 1 and v_deg <= 6.0)
+    if v_dig == "debilitated":
+        flags.append(f"{role}: Marriage Karaka Venus debilitated in D1 H{H1('Venus')}")
+    elif H1("Venus") in (6, 8, 12):
+        flags.append(f"{role}: Marriage Karaka Venus in Dusthana D1 H{H1('Venus')}")
+    elif v_mrita and pos["Venus"] == pos["Mars"]:
+        flags.append(f"{role}: Venus in Mrita Avastha ({v_deg:.1f}°) conjunct Mars (strained/combative Venus)")
+
+    # 3. Bride's Jupiter (husband Karaka) in Dusthana / afflicted
+    if role.lower().startswith("bride"):
+        if H1("Jupiter") in (6, 8, 12):
+            extra = " conjunct debilitated Saturn" if (pos["Jupiter"] == pos["Saturn"] and dignity("Saturn", pos["Saturn"], deg=P["Saturn"] % 30.0) == "debilitated") else ""
+            flags.append(f"{role}: Husband Karaka Jupiter in Dusthana D1 H{H1('Jupiter')}{extra}")
+        if dignity("Jupiter", pos["Jupiter"], deg=P["Jupiter"] % 30.0) == "debilitated":
+            flags.append(f"{role}: Husband Karaka Jupiter debilitated")
+
+    # 4. D9 Navamsha 7th lord in D9 Dusthana (6, 8, 12) or Rahu/Ketu conjunct
+    d9_h7l = H9(d9_l7)
+    if d9_h7l in (6, 8, 12):
+        node_hit = " conjunct Rahu" if d9_pos[d9_l7] == d9_pos["Rahu"] else (" conjunct Ketu" if d9_pos[d9_l7] == d9_pos["Ketu"] else "")
+        flags.append(f"{role}: D9 7th lord {d9_l7} falls into D9 Dusthana H{d9_h7l}{node_hit} (severe Navamsha marriage stress)")
+    elif d9_pos[d9_l7] in (d9_pos["Rahu"], d9_pos["Ketu"]):
+        nd = "Rahu" if d9_pos[d9_l7] == d9_pos["Rahu"] else "Ketu"
+        flags.append(f"{role}: D9 7th lord {d9_l7} conjunct {nd} in Navamsha")
+
+    # 5. D9 Lagna Lord or D9 Venus in D9 H8/H12/H6
+    if H9("Venus") in (6, 8, 12) and H9(d9_l1) in (6, 8, 12):
+        flags.append(f"{role}: Both D9 Lagna lord {d9_l1} (H{H9(d9_l1)}) and D9 Venus (H{H9('Venus')}) fall in Navamsha Dusthana")
+    elif H9("Venus") in (8, 12):
+        flags.append(f"{role}: D9 Venus placed in Navamsha H{H9('Venus')} (hidden marital dissatisfaction/strain)")
+
+    # 6. Vish Yoga (Saturn-Moon conj/opp) + Amavasya/H6 Moon + Nodal 1-7 from Moon
+    ms = pos["Moon"]
+    sm_vish = (pos["Saturn"] == ms) or ((pos["Saturn"] - ms) % 12 == 6)
+    amavasya_moon = abs(((P["Moon"] - P["Sun"] + 180.0) % 360.0) - 180.0) <= 12.0
+    if sm_vish and H1("Moon") in (6, 8, 12):
+        flags.append(f"{role}: Active Vish/Punarphoo Yoga (Saturn-Moon axis across H{H1('Moon')}-H{H1('Saturn')})" + (" with Amavasya/combust Moon" if amavasya_moon else ""))
+    elif sm_vish:
+        flags.append(f"{role}: Saturn-Moon Vish/Punarphoo Yoga (emotional heaviness / marital delay risk)")
+    if pos["Rahu"] == ms or pos["Ketu"] == ms:
+        if H1("Moon") in (6, 8, 12):
+            flags.append(f"{role}: Moon afflicted on Rahu-Ketu 1-7 axis in Dusthana H{H1('Moon')}")
+
+    # 7. Multiple D1 debilitated planets (>= 3)
+    debil_list = [p for p in ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn") if dignity(p, pos[p], deg=P[p] % 30.0) == "debilitated"]
+    if len(debil_list) >= 3:
+        flags.append(f"{role}: {len(debil_list)} debilitated planets in D1 ({', '.join(debil_list)})")
+
+    return {
+        "d1_7th_lord": l7,
+        "d1_7th_lord_house": h7l,
+        "d9_lagna": SIGNS[d9_la],
+        "d9_7th_lord": d9_l7,
+        "d9_7th_lord_house": d9_h7l,
+        "d9_venus_house": H9("Venus"),
+        "red_flags": flags,
+        "red_flag_count": len(flags),
+    }
+
+
 def match(a, b):
     """
-    Comprehensive Vedic Marriage Matching (Ashtakoota + Dashakoota + Dosha Parihara + D9/7th Synastry).
-    a = bride, b = groom (the bundled Gana table is keyed (bride, groom)).
+    Strict, Zero-Sugarcoating Vedic Marriage Matching Engine (v3.1):
+    Ashtakoota + Classical Papasamya + Strict Ashtama/Saptama Manglik + Vadha Tara +
+    Multi-Layer 2-12/6-8 Detection + Deep D1/D9 Marriage-Integrity Audit.
+    a = bride, b = groom (Gana table is keyed (bride, groom)).
     """
     _, _, PA, _, AA, _, _ = raw_chart(a)
     _, _, PB, _, AB, _, _ = raw_chart(b)
@@ -2911,10 +3048,46 @@ def match(a, b):
     s["nadi"] = 0 if nadi_a == nadi_b else 8
     tot = sum(s.values())
 
-    # D9 (Navamsha) Moon signs & lords for Parihara and synastry
+    # D9 (Navamsha) Moon signs & lords + Lagna signs for Parihara and multi-layer checks
+    la_a, la_b = sign(AA), sign(AB)
+    lagna_rel = ((la_b - la_a) % 12) + 1
+    lagna_rel_rev = ((la_a - la_b) % 12) + 1
     d9_gs, d9_bs = d9(gm), d9(bm)
     d9_gl, d9_bl = SIGNLORD[d9_gs], SIGNLORD[d9_bs]
     d9_maitri = _graha_maitri_pts(d9_gl, d9_bl)
+    d9_m_rel = ((d9_bs - d9_gs) % 12) + 1
+    d9_m_rel_rev = ((d9_gs - d9_bs) % 12) + 1
+
+    # Check multi-layer 2-12 / 6-8 separation axes across D1 Lagna, D1 Moon, D9 Moon
+    stacked_2_12_layers = []
+    if tuple(sorted((lagna_rel, lagna_rel_rev))) == (2, 12):
+        stacked_2_12_layers.append(f"D1 Lagna ({SIGNS[la_a]}–{SIGNS[la_b]}: 2–12)")
+    if tuple(sorted((d1, d2))) == (2, 12):
+        stacked_2_12_layers.append(f"D1 Moon ({SIGNS[gs]}–{SIGNS[bs]}: 2–12)")
+    if tuple(sorted((d9_m_rel, d9_m_rel_rev))) == (2, 12):
+        stacked_2_12_layers.append(f"D9 Moon ({SIGNS[d9_gs]}–{SIGNS[d9_bs]}: 2–12)")
+
+    stacked_6_8_layers = []
+    if tuple(sorted((lagna_rel, lagna_rel_rev))) == (6, 8):
+        stacked_6_8_layers.append(f"D1 Lagna ({SIGNS[la_a]}–{SIGNS[la_b]}: 6–8)")
+    if tuple(sorted((d1, d2))) == (6, 8):
+        stacked_6_8_layers.append(f"D1 Moon ({SIGNS[gs]}–{SIGNS[bs]}: 6–8)")
+    if tuple(sorted((d9_m_rel, d9_m_rel_rev))) == (6, 8):
+        stacked_6_8_layers.append(f"D9 Moon ({SIGNS[d9_gs]}–{SIGNS[d9_bs]}: 6–8)")
+
+    # 1b. VADHA / NAIDHANA TARA CHECK (वध/नैधन तारा जाँच)
+    tara_names = {1: "Janma", 2: "Sampat", 3: "Vipat", 4: "Kshema", 5: "Pratyari", 6: "Sadhaka", 7: "Vadha/Naidhana", 8: "Mitra", 9: "Parama Mitra"}
+    vadha_tara_present = (r1 == 7 or r2 == 7)
+    tara_dosha = {
+        "bride_to_groom_tara": f"{r1} ({tara_names[r1]})",
+        "groom_to_bride_tara": f"{r2} ({tara_names[r2]})",
+        "vadha_tara_present": vadha_tara_present,
+        "status_hi": (
+            f"वध/नैधन तारा चेतावनी (वधू→वर: {tara_names[r1]}, वर→वधू: {tara_names[r2]}): 7वाँ वध तारा पारंपरिक मिलान में गंभीर बाधा का संकेत माना जाता है।"
+            if vadha_tara_present else
+            f"तारा कूट सामान्य/शुभ (वधू→वर: {tara_names[r1]}, वर→वधू: {tara_names[r2]})।"
+        ),
+    }
 
     # 2. NADI DOSHA & PARIHARA (नाड़ी दोष परिहार)
     nadi_present = (s["nadi"] == 0)
@@ -2962,31 +3135,40 @@ def match(a, b):
     bh_cancels = []
     if bhakoot_present:
         if gl == bl:
-            bh_cancels.append(f"Same Moon Rashi Lord ({gl} — एकराशीश होने से 100% भकूट दोष परिहार)")
+            bh_cancels.append(f"Same Moon Rashi Lord ({gl} — एकराशीश होने से भकूट दोष परिहार)")
         elif s["graha_maitri"] >= 4:
             bh_cancels.append(f"Mutual Friendly Moon Lords ({gl}–{bl}, Graha Maitri {s['graha_maitri']}/5 — मित्र भकूट परिहार)")
         if d9_maitri >= 4:
             bh_cancels.append(f"Friendly Navamsha (D9) Moon Lords ({d9_gl}–{d9_bl}) support emotional harmony")
         if bh_pair == (5, 9):
             bh_cancels.append("Nava-Panchama (5–9) is considered benign/supportive for Dharma & compatibility when Graha Maitri is positive")
-    # Classical guard: Uncancelled Nadi Dosha alongside 6-8 Shadashtaka blocks Bhakoot Parihara
+    # Classical guards: Uncancelled Nadi + 6-8 blocks Bhakoot Parihara; stacked multi-layer 2-12/6-8 weakens Parihara
     nadi_shadashtaka_block = (bh_pair == (6, 8) and nadi_present and not nadi_cancelled)
+    multi_layer_stack = (len(stacked_2_12_layers) >= 2 or len(stacked_6_8_layers) >= 2)
     if nadi_shadashtaka_block:
         bh_cancels.append("Warning: Co-occurring uncancelled Nadi Dosha weakens Shadashtaka Parihara")
+    if multi_layer_stack:
+        stack_desc = ", ".join(stacked_2_12_layers or stacked_6_8_layers)
+        bh_cancels.append(f"Caution: Multi-layer separation axis stacked across {stack_desc} — Parihara softens but does not erase friction")
     bh_cancelled = bhakoot_present and (gl == bl or s["graha_maitri"] >= 4) and not nadi_shadashtaka_block
     bhakoot_dosha = {
         "present": bhakoot_present,
         "moon_sign_relation": [d1, d2],
         "subtype": bh_subtype,
         "cancelled": bh_cancelled,
+        "multi_layer_stacked": multi_layer_stack,
+        "stacked_axes": stacked_2_12_layers + stacked_6_8_layers,
         "cancellation_reasons": bh_cancels,
         "effective_status": (
             "Absent (दोष नहीं — उत्तम 7/7)" if not bhakoot_present
+            else f"Partially Mitigated Only — Stacked Multi-Layer {bh_subtype} (तिहरा/बहु-स्तरीय 2–12/6–8 अक्ष — वास्तविक तनाव शेष)" if (bh_cancelled and multi_layer_stack)
             else f"Cancelled / Parihara ({bh_subtype} परिहार — शुभ)" if bh_cancelled
-            else f"Active — {bh_subtype} (सक्रिय भकूट दोष — वित्तीय/वैचारिक सामंजस्य पर ध्यान दें)"
+            else f"Active — {bh_subtype} (सक्रिय भकूट दोष — वित्तीय/वैचारिक सामंजस्य में बाधा)"
         ),
         "explanation_hi": (
-            f"{bh_subtype} भकूट दोष बन रहा है, परंतु {'; '.join(bh_cancels)} के कारण यह दोष पूर्णतः निरस्त (परिहार) हो जाता है।"
+            f"{bh_subtype} भकूट दोष में यद्यपि ग्रह-मैत्री परिहार है, परंतु बहु-स्तरीय अक्ष ({', '.join(stacked_2_12_layers + stacked_6_8_layers)}) के कारण व्यावहारिक जीवन में दूरी व आर्थिक खींचतान बनी रह सकती है।"
+            if (bh_cancelled and multi_layer_stack) else
+            f"{bh_subtype} भकूट दोष बन रहा है, परंतु {'; '.join(bh_cancels)} के कारण इसका अशुभ प्रभाव काफी हद तक शांत होता है।"
             if bh_cancelled else
             f"सक्रिय {bh_subtype} ({gl}–{bl}) भकूट दोष है; दांपत्य संवाद, व्यय नियंत्रण और गुरु/शुक्र शांति उपाय अपनाएँ।"
             if bhakoot_present else
@@ -3017,28 +3199,44 @@ def match(a, b):
         ),
     }
 
-    # 5. COUPLE MANGAL DOSHA CROSS-CANCELLATION ENGINE (युगल मांगलिक परिहार)
+    # 5. CLASSICAL PAPASAMYA & STRICT PARASHARI COUPLE MANGAL DOSHA ENGINE
+    papa_bride = compute_papasamya(PA, AA)
+    papa_groom = compute_papasamya(PB, AB)
+    papa_diff = round(papa_bride["total_papa_points"] - papa_groom["total_papa_points"], 2)
+    papasamya_balanced = (papa_diff <= 0.5)
+    papasamya_report = {
+        "bride_papa_points": papa_bride["total_papa_points"],
+        "groom_papa_points": papa_groom["total_papa_points"],
+        "difference_bride_minus_groom": papa_diff,
+        "balanced": papasamya_balanced,
+        "bride_detail": papa_bride,
+        "groom_detail": papa_groom,
+        "status_hi": (
+            f"पापसाम्य संतुलित (वधू {papa_bride['total_papa_points']} बनाम वर {papa_groom['total_papa_points']}) — शुभ।"
+            if papasamya_balanced else
+            f"पापसाम्य असफल / असंतुलित (वधू {papa_bride['total_papa_points']} > वर {papa_groom['total_papa_points']}): पारंपरिक शास्त्रीय नियम के अनुसार वधू का पाप-बल वर से अधिक होना विवाह में गंभीर अशुभता/तनाव दर्शाता है।"
+        ),
+    }
+
     m_bride = mangal(PA, AA)
     m_groom = mangal(PB, AB)
     b_m = m_bride["present"]
     g_m = m_groom["present"]
 
-    def check_malefic_counterbalance(P_partner, A_partner, m_partner):
+    def check_malefic_counterbalance(P_partner, A_partner, m_partner, papa_partner):
         la_p = sign(A_partner)
         mo_p = sign(P_partner["Moon"])
         bad_h = (1, 4, 7, 8, 12)
-        lagna_hits = []
+        heavy_lagna = list(papa_partner["heavy_lagna_malefics_1_4_7_8_12"])  # Mars, Saturn, Rahu only
+        weak_lagna = list(papa_partner["weak_lagna_sun_1_4_7_8_12"])        # Sun (Krura, NOT full Papa)
         moon_hits = []
-        for mal in ("Saturn", "Rahu", "Ketu", "Sun"):
-            hl = (sign(P_partner[mal]) - la_p) % 12 + 1
+        for mal in ("Saturn", "Rahu", "Sun"):
             hm = (sign(P_partner[mal]) - mo_p) % 12 + 1
-            if hl in bad_h:
-                lagna_hits.append(f"{mal} in Lagna H{hl}")
             if hm in bad_h:
                 moon_hits.append(f"{mal} in Moon H{hm}")
         if m_partner.get("present_from_moon"):
             moon_hits.append(f"Mars in Moon H{m_partner['from_moon']} (Chandra-Manglik counter-balance)")
-        return lagna_hits, moon_hits
+        return heavy_lagna, weak_lagna, moon_hits
 
     mangal_cancels = []
     if not b_m and not g_m:
@@ -3059,35 +3257,54 @@ def match(a, b):
         m_mismatch = True
         manglik_side = "Bride (वधू)" if b_m else "Groom (वर)"
         non_manglik_side = "Groom (वर)" if b_m else "Bride (वधू)"
-        P_nm, A_nm, m_nm = (PB, AB, m_groom) if b_m else (PA, AA, m_bride)
+        P_nm, A_nm, m_nm, papa_nm = (PB, AB, m_groom, papa_groom) if b_m else (PA, AA, m_bride, papa_bride)
         m_obj = m_bride if b_m else m_groom
-        l_hits, mo_hits = check_malefic_counterbalance(P_nm, A_nm, m_nm)
-        if l_hits:
-            mangal_cancels.append(f"Malefic Counter-Balance in {non_manglik_side} Lagna chart ({', '.join(l_hits)}) cancels Mangal mismatch (शनि/राहु/केतु/सूर्य परिहार)")
-        elif mo_hits:
-            mangal_cancels.append(f"Secondary Moon-chart counter-balance in {non_manglik_side} ({', '.join(mo_hits)}) softens mismatch")
+        heavy_l, weak_l, mo_hits = check_malefic_counterbalance(P_nm, A_nm, m_nm, papa_nm)
+
+        if heavy_l:
+            mangal_cancels.append(f"Heavy Malefic Counter-Balance in {non_manglik_side} Lagna chart ({', '.join(heavy_l)})")
+        if weak_l:
+            mangal_cancels.append(f"Weak/Partial Sun placement in {non_manglik_side} Lagna ({', '.join(weak_l)}) — NOT sufficient alone for severe H7/H8 Manglik")
+        if mo_hits:
+            mangal_cancels.append(f"Secondary Moon-chart counter-balance in {non_manglik_side} ({', '.join(mo_hits)})")
         if m_obj["mitigations"]:
             mangal_cancels.append(f"Intrinsic mitigation on {manglik_side} Mars: {'; '.join(m_obj['mitigations'])}")
 
-        # Severe 7th/8th Lagna Manglik needs Lagna-level counter-balance to cancel cleanly
+        # Strict Parashari Rule:
+        # Severe 7th/8th Lagna Manglik (Saptama/Ashtama) REQUIRES heavy Lagna Saturn/Rahu counter-balance AND balanced Papasamya!
+        # Weak Sun or Ketu in H12 CANNOT cancel Ashtama/Saptama Mars!
         is_severe = m_obj["from_lagna"] in (7, 8)
-        m_cancelled = bool(l_hits) if is_severe else (bool(l_hits) or (bool(mo_hits) and bool(m_obj["mitigations"])))
+        if is_severe:
+            m_cancelled = bool(heavy_l) and (papasamya_balanced if b_m else True)
+        else:
+            m_cancelled = (
+                bool(heavy_l)
+                or (bool(weak_l) and papasamya_balanced)
+                or (bool(mo_hits) and bool(m_obj["mitigations"]) and papasamya_balanced)
+            )
+
         if m_cancelled:
-            m_eff = "Cancelled via Malefic Counter-Balance (पापग्रह संतुलन से मांगलिक परिहार)"
+            m_eff = "Cancelled via Heavy Malefic Counter-Balance (संतुलित पापग्रह परिहार)"
             m_verdict_hi = (
                 f"{manglik_side} मांगलिक (भाव {m_obj['from_lagna']}) हैं और {non_manglik_side} अमांगलिक हैं, "
-                f"परंतु {non_manglik_side} की कुंडली में {', '.join(l_hits or mo_hits)} होने से शास्त्रीय पापग्रह संतुलन परिहार द्वारा मांगलिक दोष का शमन हो जाता है।"
+                f"परंतु {non_manglik_side} की कुंडली में {', '.join(heavy_l or weak_l or mo_hits)} तथा संतुलित पापसाम्य होने से मांगलिक दोष का शास्त्रीय परिहार हो जाता है।"
             )
         else:
-            m_eff = f"Active Mangal Mismatch ({manglik_side} Manglik vs {non_manglik_side} Non-Manglik — कुंभ/अर्क विवाह व मंगल शांति आवश्यक)"
+            reason_fail = (
+                f"अष्टम/सप्तम (भाव {m_obj['from_lagna']}) का कठोर मंगल कमजोर सूर्य/केतु या असंतुलित पापसाम्य (वधू {papa_bride['total_papa_points']} बनाम वर {papa_groom['total_papa_points']}) से निरस्त नहीं होता"
+                if is_severe else
+                f"पर्याप्त पापग्रह प्रति-संतुलन और पापसाम्य नहीं है"
+            )
+            m_eff = f"UNRESOLVED Severe Mangal Mismatch ({manglik_side} H{m_obj['from_lagna']} Manglik vs {non_manglik_side} Non-Manglik — गंभीर मांगलिक दोष)"
             m_verdict_hi = (
-                f"{manglik_side} लग्न मांगलिक (भाव {m_obj['from_lagna']}) हैं जबकि {non_manglik_side} अमांगलिक हैं और पर्याप्त पापग्रह प्रति-संतुलन नहीं है। "
-                f"अतः विवाह से पूर्व योग्य आचार्य से सप्तम भाव/नवांश जांच एवं मंगल शांति/कुंभ-अर्क विवाह अवश्य कराएँ।"
+                f"गंभीर मांगलिक असंतुलन: {manglik_side} लग्न मांगलिक (भाव {m_obj['from_lagna']}) हैं जबकि {non_manglik_side} अमांगलिक हैं — {reason_fail}। "
+                f"पारंपरिक ज्योतिष में ऐसे असंतुलित विवाह की सलाह नहीं दी जाती।"
             )
 
     couple_mangal_dosha = {
         "bride_lagna_manglik": b_m,
         "groom_lagna_manglik": g_m,
+        "severe_7th_or_8th_manglik": (b_m and m_bride["from_lagna"] in (7, 8)) or (g_m and m_groom["from_lagna"] in (7, 8)),
         "mismatch_present": m_mismatch,
         "cancelled": m_cancelled,
         "cancellation_reasons": mangal_cancels,
@@ -3127,12 +3344,12 @@ def match(a, b):
     mahendra_ok = nak_dist_b_to_g in (4, 7, 10, 13, 16, 19, 22, 25)
     stree_deergha_ok = nak_dist_b_to_g > 13
 
-    # 7. NAVAMSHA (D9), LAGNA & 7TH-HOUSE SYNASTRY
-    la_a, la_b = sign(AA), sign(AB)
-    lagna_rel = ((la_b - la_a) % 12) + 1
+    # 7. DEEP NAVAMSHA (D9), LAGNA & INDIVIDUAL MARRIAGE-INTEGRITY AUDIT
     l7_a, l7_b = SIGNLORD[(la_a + 6) % 12], SIGNLORD[(la_b + 6) % 12]
     l1_a, l1_b = SIGNLORD[la_a], SIGNLORD[la_b]
     d9_la_a, d9_la_b = d9(AA), d9(AB)
+    bride_integrity = _audit_marriage_integrity(PA, AA, role="Bride")
+    groom_integrity = _audit_marriage_integrity(PB, AB, role="Groom")
     synastry = {
         "bride_lagna": SIGNS[la_a],
         "groom_lagna": SIGNS[la_b],
@@ -3142,18 +3359,23 @@ def match(a, b):
         "d9_lagna_pair": [SIGNS[d9_la_a], SIGNS[d9_la_b]],
         "d9_moon_pair": [SIGNS[d9_gs], SIGNS[d9_bs]],
         "d9_moon_lords_maitri": d9_maitri,
+        "stacked_2_12_axes": stacked_2_12_layers,
+        "stacked_6_8_axes": stacked_6_8_layers,
         "bride_jupiter_dignity": dignity("Jupiter", sign(PA["Jupiter"]), deg=PA["Jupiter"] % 30.0),
         "groom_venus_dignity": dignity("Venus", sign(PB["Venus"]), deg=PB["Venus"] % 30.0),
+        "bride_marriage_integrity": bride_integrity,
+        "groom_marriage_integrity": groom_integrity,
         "kaal_sarp_comparison": {
             "bride": compute_kaal_sarp_dosha(PA, AA)["variant"],
             "groom": compute_kaal_sarp_dosha(PB, AB)["variant"],
         },
     }
 
-    # 8. UNIFIED OVERALL MARRIAGE VERDICT
-    # Effective adjusted score credits cancelled Bhakoot/Nadi/Gana transparently while keeping raw `total` intact
-    eff_bonus = (8 if nadi_cancelled else 0) + (7 if bh_cancelled else 0) + (3 if gana_cancelled else 0)
-    effective_score = min(36.0, tot + eff_bonus)
+    # 8. STRICT, ZERO-SUGARCOATING OVERALL MARRIAGE VERDICT
+    # Do NOT blindly inflate effective_score when multi-layer 2-12/6-8 stacks across Lagna + Moon + D9
+    bh_bonus = 7 if (bh_cancelled and not multi_layer_stack) else (3.5 if (bh_cancelled and multi_layer_stack) else 0)
+    eff_bonus = (8 if nadi_cancelled else 0) + bh_bonus + (3 if gana_cancelled else 0)
+    effective_score = min(36.0, round(tot + eff_bonus, 1))
 
     active_blockers = []
     if nadi_present and not nadi_cancelled:
@@ -3161,24 +3383,42 @@ def match(a, b):
     if bhakoot_present and not bh_cancelled:
         active_blockers.append(f"Active Bhakoot Dosha ({bh_subtype})")
     if m_mismatch and not m_cancelled:
-        active_blockers.append("Active Mangal Dosha Mismatch (मांगलिक असंतुलन)")
+        active_blockers.append("Unresolved Mangal Dosha Mismatch (गंभीर मांगलिक असंतुलन)")
+    if not papasamya_balanced:
+        active_blockers.append(f"Failed Papasamya (पापसाम्य असफल: वधू {papa_bride['total_papa_points']} > वर {papa_groom['total_papa_points']})")
     if same_rajju and ("Siro" in raj_b_name or "Kantha" in raj_b_name) and not rajju_opposite_dir:
         active_blockers.append(f"Severe Rajju Dosha ({raj_b_name})")
     if vedha_present:
         active_blockers.append("Vedha Dosha (वेध दोष)")
 
-    if effective_score >= 24 and not active_blockers:
+    structural_red_flags = []
+    if vadha_tara_present:
+        structural_red_flags.append(f"Vadha/Naidhana Tara (7th star warning: Bride→Groom={r1}, Groom→Bride={r2})")
+    if multi_layer_stack:
+        structural_red_flags.append(f"Stacked Multi-Layer Separation Axis ({'; '.join(stacked_2_12_layers + stacked_6_8_layers)})")
+    structural_red_flags.extend(bride_integrity["red_flags"])
+    structural_red_flags.extend(groom_integrity["red_flags"])
+
+    if (
+        len(active_blockers) >= 2
+        or (tot < 18 and len(active_blockers) >= 1)
+        or (len(active_blockers) >= 1 and len(structural_red_flags) >= 3)
+        or len(structural_red_flags) >= 6
+    ):
+        verdict_band = "Not Advisable / High Risk (विवाह अनुशंसित नहीं — गंभीर दोष व उच्च जोखिम)"
+    elif len(active_blockers) == 1 or len(structural_red_flags) >= 3 or tot < 18:
+        verdict_band = "Caution / Conditional — Deep Review Required (उच्च सावधानी आवश्यक — सशर्त मिलान)"
+    elif len(structural_red_flags) >= 1:
+        verdict_band = "Recommended With Caveats (अनुकूल मिलान — सामान्य सावधानियों सहित)"
+    elif effective_score >= 24:
         verdict_band = "Highly Recommended (उत्तम एवं शुभ मिलान)"
-    elif effective_score >= 18 and len(active_blockers) == 0:
-        verdict_band = "Recommended (शुभ / अनुकूल मिलान)"
-    elif effective_score >= 18 and len(active_blockers) == 1:
-        verdict_band = "Conditional — Proceed After Remedy & D9 Review (सशर्त मिलान — उपाय सहित विचारणीय)"
     else:
-        verdict_band = "Caution / Not Recommended Without Deep Consultation (उच्च दोष — विशेष ज्योतिषीय परामर्श आवश्यक)"
+        verdict_band = "Recommended (शुभ / अनुकूल मिलान)"
 
     verdict_hi = (
-        f"अष्टकूट गुण मिलान: {tot}/36 (परिहार सहित प्रभावी अंक: {effective_score}/36) — निर्णय: {verdict_band}। "
-        + (f"सक्रिय प्रमुख दोष: {', '.join(active_blockers)}। " if active_blockers else "कोई भी प्रमुख अनिरस्त युगल दोष (नाड़ी/भकूट/मांगलिक/वेध) सक्रिय नहीं है। ")
+        f"अष्टकूट गुण मिलान: {tot}/36 (परिहार सहित प्रभावी अंक: {effective_score}/36) — स्पष्ट शास्त्रीय निर्णय: {verdict_band}। "
+        + (f"प्रमुख सक्रिय दोष/बाधाएँ: {'; '.join(active_blockers)}। " if active_blockers else "प्रमुख अष्टकूट/मांगलिक बाधा नहीं है। ")
+        + (f"अतिरिक्त D1/D9/तारा चेतावनी संकेत ({len(structural_red_flags)}): {'; '.join(structural_red_flags[:4])}। " if structural_red_flags else "")
         + m_verdict_hi
     )
 
@@ -3201,7 +3441,9 @@ def match(a, b):
             "nadi": [nadi_a, nadi_b],
         },
         "mangal": {"bride": m_bride, "groom": m_groom},
+        "papasamya": papasamya_report,
         "couple_doshas_and_parihara": {
+            "tara_dosha": tara_dosha,
             "nadi_dosha": nadi_dosha,
             "bhakoot_dosha": bhakoot_dosha,
             "gana_dosha": gana_dosha,
@@ -3217,6 +3459,7 @@ def match(a, b):
             "raw_score": tot,
             "effective_score_after_parihara": effective_score,
             "active_uncancelled_doshas": active_blockers,
+            "structural_red_flags": structural_red_flags,
             "verdict_hi": verdict_hi,
         },
         "lord_links": {
@@ -3226,9 +3469,10 @@ def match(a, b):
             "groom_lagna_lord": l1_b,
         },
         "caveats": [
+            "Zero-sugarcoating strict Parashari mode: Severe H7/H8 Lagna Manglik requires heavy Lagna Saturn/Rahu counter-balance AND balanced Papasamya",
             "Gana for Deva bride / Rakshasa groom is scored 0 or 1 depending on source; this engine uses 1",
             "Moon-based scores change if a birth time error moves the Moon sign or nakshatra",
-            "Raw Ashtakoota score (total) is preserved strictly alongside effective_total_after_parihara for full transparency",
+            "Raw Ashtakoota score (total) is preserved strictly alongside effective_total_after_parihara and D1/D9 structural red flags",
         ],
     }
 

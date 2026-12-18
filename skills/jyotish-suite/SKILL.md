@@ -15,7 +15,7 @@ Unless the user explicitly requests a different format or language:
 2. **Default Language:** **Hindi (देवनागरी — Simple, clear, traditional & practical Hindi)** by default. Switch to **Hinglish** or **English** only when explicitly requested by the user.
 3. **Default Length & Layout:** **8-Page A4 Portrait Detailed PDF Report** with `@page` page numbering (`पृष्ठ X / 8`) and zero text clipping.
 4. **Mandatory Devanagari Font Embedding:** Always embed `/home/antigravity/.local/share/fonts/NotoSansDevanagari_0.woff2` as a base64 `@font-face` data URI inside the HTML before compiling via headless Chrome (`google-chrome --headless --disable-gpu --no-sandbox --no-pdf-header-footer`) so that Hindi text never renders as tofu boxes (`[][]`). Visually verify Page 1 with `pdftoppm -png` + `view_file`.
-5. **No Marketing or Meta Labels:** Keep predictions honest, direct, and scripturally accurate, but **NEVER** print labels like `(बिना शुगरकोटिंग)` or `(No-Sugarcoating)` anywhere in the title, header, footer, or body.
+5. **Uncompromising Truth — Zero Sugarcoating (No Meta-Labels):** ALWAYS deliver the direct, unfiltered, scripturally accurate truth — **never sugarcoat** serious doshas, failed Papasamya (`Bride > Groom`), unresolved 7th/8th-house Manglik mismatches, Vadha Tara, stacked `2–12`/`6–8` axes, D9 7th-lord/8th/12th marital stress, or difficult Dasha windows. State plainly when a match is **Not Advisable / High Risk** instead of softening it with lenient loopholes, and **NEVER** print meta-labels like `(बिना शुगरकोटिंग)` or `(No-Sugarcoating)`.
 
 ---
 
