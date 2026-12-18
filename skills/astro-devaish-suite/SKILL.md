@@ -13,7 +13,7 @@ This master skill integrates **`vedic-jyotish`** (Parashari, Jaimini, KP, Ashtak
 
 Unless the user explicitly requests a different format or language:
 1. **Brand Identity:** Always brand reports as **`Astro DevAish`** and embed the circular logo (`/home/antigravity/channels4_profile.jpg`) as a base64 data URI in the header banner and page footers (fall back cleanly to a styled SVG emblem if the image file is absent).
-2. **Default Language:** **Hindi (देवनागरी — Simple, clear, traditional & practical Hindi)** by default. Switch to **Hinglish** or **English** only when explicitly requested by the user.
+2. **Default Language (Simple Common-Man Hindi):** ALWAYS write reports and chat interpretations in **simple, everyday Hindi (देवनागरी — आम बोलचाल की आसान हिंदी)** that a common person with zero astrology knowledge can immediately understand. Whenever a Sanskrit/classical term (like *Papasamya, Ashtama Manglik, Bhakoot, Vish Yoga, Navamsha*) is mentioned, immediately explain in plain daily-life Hindi what it actually means for marriage, money, peace of mind, health, or family. Switch to Hinglish or English only when explicitly requested.
 3. **Default Length & 3 Report Modes:**
    - **8-Page A4 Portrait PDF Report (`पृष्ठ X / 8`)** — Standard Default when page count is not specified.
    - **12-Page A4 Portrait PDF Report (`पृष्ठ X / 12`)** — Extended Deep-Dive Mode.

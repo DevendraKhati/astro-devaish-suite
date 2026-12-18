@@ -3422,6 +3422,34 @@ def match(a, b):
         + m_verdict_hi
     )
 
+    # Plain everyday common-man Hindi interpretation (आम बोलचाल की सरल हिंदी में सीधा मतलब)
+    common_hi = []
+    if verdict_band.startswith("Not Advisable"):
+        common_hi.append("सीधा फैसला: यह शादी करने की सलाह नहीं है। ऊपर से गुण भले अच्छे दिखें, लेकिन अंदरूनी कुंडली में बड़े दोष हैं जो शादी के बाद टकराव और तनाव बढ़ा सकते हैं।")
+    elif verdict_band.startswith("Caution"):
+        common_hi.append("सीधा फैसला: इस रिश्ते में मध्यम से ऊँचा जोखिम है — बिना गहरी समझ और पूरी जाँच के जल्दबाजी में हाँ न करें।")
+    elif verdict_band.startswith("Recommended With Caveats"):
+        common_hi.append("सीधा फैसला: रिश्ता कुल मिलाकर ठीक है, बस कुछ छोटी व्यावहारिक बातों का ध्यान रखना जरूरी होगा।")
+    else:
+        common_hi.append("सीधा फैसला: यह मिलान साफ, संतुलित और शादी के लिए शुभ है।")
+
+    if m_mismatch and not m_cancelled:
+        side_hi = "लड़की" if b_m else "लड़का"
+        other_hi = "लड़का" if b_m else "लड़की"
+        common_hi.append(f"मांगलिक टकराव: {side_hi} की कुंडली में तेज़ मांगलिक दोष (भाव {m_bride['from_lagna'] if b_m else m_groom['from_lagna']}) है जबकि {other_hi} मांगलिक नहीं है — इससे शादी के बाद गुस्सा, ससुराल में अनबन या अचानक बड़े झटकों का डर रहता है।")
+    if not papasamya_balanced:
+        common_hi.append(f"दोषों का असंतुलन (पापसाम्य): लड़की की कुंडली पर कठोर ग्रहों का भार ({papa_bride['total_papa_points']}) लड़के ({papa_groom['total_papa_points']}) से ज्यादा है — दोनों की कुंडली एक-दूसरे का दबाव नहीं संभाल पा रही।")
+    if nadi_present and not nadi_cancelled:
+        common_hi.append("नाड़ी दोष: दोनों की नाड़ी एक जैसी है — शादी से पहले सेहत व संतान से जुड़ी मेडिकल जाँच जरूर कराएँ।")
+    if vadha_tara_present:
+        common_hi.append("तारा दोष (वध तारा): दोनों के जन्म नक्षत्रों में रुकावट वाला मेल बन रहा है, जिससे रिश्ता या सुख बार-बार अटक सकता है।")
+    if multi_layer_stack:
+        common_hi.append("बार-बार दूरी वाला योग (2–12 / 6–8): दोनों की कुंडली में कई स्तर पर खींचतान का योग है — एक मेहनत करे और दूसरे को उसका असर न दिखे, या पैसों व भावनाओं को लेकर दूरी महसूस हो।")
+    elif bhakoot_present and not bh_cancelled:
+        common_hi.append("भकूट दोष: सोच, खर्च और पारिवारिक फैसलों में बार-बार मतभेद होने की आशंका है।")
+    if bride_integrity["red_flag_count"] >= 2 or groom_integrity["red_flag_count"] >= 2:
+        common_hi.append("अंदरूनी शादी कुंडली (नवमांश) कमजोर: दोनों की अपनी-अपनी अंदरूनी शादी कुंडली में भी तनाव व दूरी के साफ संकेत हैं, इसलिए मुश्किल समय में रिश्ता संभालना कठिन हो सकता है।")
+
     return {
         "scores": s,
         "total": tot,
@@ -3461,6 +3489,7 @@ def match(a, b):
             "active_uncancelled_doshas": active_blockers,
             "structural_red_flags": structural_red_flags,
             "verdict_hi": verdict_hi,
+            "aam_bhasha_saransh_hi": common_hi,
         },
         "lord_links": {
             "bride_7th_lord": l7_a,
