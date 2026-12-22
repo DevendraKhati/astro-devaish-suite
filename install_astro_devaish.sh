@@ -14,7 +14,7 @@ REPO_SLUG="DevendraKhati/astro-devaish-suite"
 REPO_URL="https://github.com/${REPO_SLUG}"
 
 echo "=============================================================================="
-echo " 🕉️  Astro DevAish Master Suite v3.0 — Vedic Jyotish, Panchang & Anka-Jyotish"
+echo " 🕉️  Astro DevAish Master Suite v3.2 — Jyotish, Panchang, Career & Numerology"
 echo " ⭐  GitHub Repository: ${REPO_URL}"
 echo "=============================================================================="
 echo "👉 If this suite helps your Vedic Astrology & Numerology workflow, please"
@@ -54,13 +54,15 @@ fi
 mkdir -p "$HOME/.local/bin"
 for BIN_TARGET in "$HOME/.local/bin" "/opt/antigravity/bin"; do
     if [ -d "$BIN_TARGET" ] && [ -w "$BIN_TARGET" ] && [ -n "$PKG_DIR" ]; then
-        chmod +x "$PKG_DIR/jyotish.py" "$PKG_DIR/numerology.py" "$PKG_DIR/panchang.py" "$PKG_DIR/astro_devaish.py" "$PKG_DIR/vedastro_client.py" 2>/dev/null || true
+        chmod +x "$PKG_DIR/jyotish.py" "$PKG_DIR/numerology.py" "$PKG_DIR/panchang.py" "$PKG_DIR/career.py" "$PKG_DIR/astro_devaish.py" "$PKG_DIR/vedastro_client.py" 2>/dev/null || true
         ln -sf "$PKG_DIR/jyotish.py" "$BIN_TARGET/jyotish"
         ln -sf "$PKG_DIR/jyotish.py" "$BIN_TARGET/vedic-jyotish"
         ln -sf "$PKG_DIR/numerology.py" "$BIN_TARGET/numerology"
         ln -sf "$PKG_DIR/numerology.py" "$BIN_TARGET/vedic-numerology"
         ln -sf "$PKG_DIR/panchang.py" "$BIN_TARGET/panchang"
         ln -sf "$PKG_DIR/panchang.py" "$BIN_TARGET/vedic-panchang"
+        ln -sf "$PKG_DIR/career.py" "$BIN_TARGET/career"
+        ln -sf "$PKG_DIR/career.py" "$BIN_TARGET/astrodevaish-career"
         ln -sf "$PKG_DIR/astro_devaish.py" "$BIN_TARGET/astro-devaish"
         ln -sf "$PKG_DIR/astro_devaish.py" "$BIN_TARGET/astro-devaish-suite"
         echo "[2/3] Linked global CLI commands into $BIN_TARGET"
@@ -85,7 +87,7 @@ fi
 if [ -n "$SKILLS_SRC" ]; then
     for DEST_ROOT in "$HOME/.gemini/skills" "$HOME/.claude/skills"; do
         mkdir -p "$DEST_ROOT"
-        for SK in vedic-jyotish vedic-numerology astro-devaish-suite jyotish-suite; do
+        for SK in vedic-jyotish vedic-numerology astro-devaish-suite jyotish-suite astrodevaish-career; do
             if [ -d "$SKILLS_SRC/$SK" ]; then
                 rm -rf "$DEST_ROOT/$SK"
                 cp -r "$SKILLS_SRC/$SK" "$DEST_ROOT/$SK"
@@ -96,9 +98,10 @@ if [ -n "$SKILLS_SRC" ]; then
     done
 fi
 
-echo "=== Astro DevAish v3.0 Installation Complete! ==="
+echo "=== Astro DevAish v3.2 Installation Complete! ==="
 echo "You can now run from ANY directory:"
 echo "  astro-devaish --name \"Your Name\" --dob YYYY-MM-DD --tob HH:MM --lat LAT --lon LON [--mobile 9876543210]"
+echo "  astrodevaish-career --name \"Your Name\" --dob YYYY-MM-DD --tob HH:MM --lat LAT --lon LON"
 echo "  astro-devaish --panchang --at YYYY-MM-DD --lat LAT --lon LON --place \"City\""
 echo "  astro-devaish --match --bride bride.json --groom groom.json"
 echo "  vedic-jyotish chart --dob YYYY-MM-DD --tob HH:MM --lat LAT --lon LON"
