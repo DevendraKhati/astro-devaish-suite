@@ -1,7 +1,7 @@
 <div align="center">
 
-# 🕉️ Astro DevAish Master Suite (`v3.2.0`)
-### Authentic Classical Indian Vedic Astrology (Jyotish Shastra), Shastric Career & 12-Role Fit (`astrodevaish-career`), Strict Couple Matching & Papasamya, Daily Panchang & 12-Pillar Vedic Anka-Jyotish AI Agent Skills + Global CLI
+# 🕉️ Astro DevAish Master Suite (`v3.3.0`)
+### Authentic Classical Indian Vedic Astrology (Jyotish Shastra), 18-Year Rahu Mahadasha (`rahu-mahadasha`), Shastric Career & 12-Role Fit (`astrodevaish-career`), Strict Couple Matching & Papasamya, Daily Panchang & 12-Pillar Vedic Anka-Jyotish AI Agent Skills + Global CLI
 
 [![GitHub Stars](https://img.shields.io/github/stars/DevendraKhati/astro-devaish-suite?style=for-the-badge&logo=github&color=f59e0b)](https://github.com/DevendraKhati/astro-devaish-suite/stargazers)
 [![GitHub Forks](https://img.shields.io/github/forks/DevendraKhati/astro-devaish-suite?style=for-the-badge&logo=github&color=3b82f6)](https://github.com/DevendraKhati/astro-devaish-suite/network/members)
@@ -9,7 +9,7 @@
 [![Swiss Ephemeris](https://img.shields.io/badge/Ephemeris-Swiss%20Ephemeris%20(NASA%20JPL)-8b5cf6?style=for-the-badge)](https://www.astro.com/swisseph/)
 [![AI Skills](https://img.shields.io/badge/AI%20Agent%20Skills-Gemini%20%7C%20Claude%20%7C%20Cursor-ec4899?style=for-the-badge)](https://github.com/DevendraKhati/astro-devaish-suite/tree/main/dist)
 
-**If you use these Vedic Astrology, Career 12-Role Fit, Daily Panchang, Couple Matching & Numerology AI Skills or Python engines, please click the ⭐ Star button at the top-right of [DevendraKhati/astro-devaish-suite](https://github.com/DevendraKhati/astro-devaish-suite) to support the project and get future Shastric updates!**
+**If you use these Vedic Astrology, Rahu Mahadasha, Career 12-Role Fit, Daily Panchang, Couple Matching & Numerology AI Skills or Python engines, please click the ⭐ Star button at the top-right of [DevendraKhati/astro-devaish-suite](https://github.com/DevendraKhati/astro-devaish-suite) to support the project and get future Shastric updates!**
 
 [⭐ **Star This Repo on GitHub**](https://github.com/DevendraKhati/astro-devaish-suite) · [📦 **Download `.skill` Files**](./dist/) · [🚀 **1-Command Install**](#-step-2-install-in-1-command-gemini--claude--global-cli) · [📖 **12 Vedic Numerology Pillars**](#part-ii-all-12-pillars-of-vedic-anka-jyotish-vedic-numerology--numerologypy)
 
@@ -21,17 +21,18 @@
 
 > **[👉 Click Here to Star `DevendraKhati/astro-devaish-suite` on GitHub](https://github.com/DevendraKhati/astro-devaish-suite)**
 >
-> Building an authentic, classical **Sanskrit Shastra + NASA JPL Swiss Ephemeris + Shastric Career 12-Role Fit + Daily Panchang + Strict Couple Matching & Papasamya + 12-Pillar Indian Anka-Jyotish** engine takes deep research across *Brihat Parashara Hora Shastra (BPHS)*, *Surya Siddhanta*, *Brihat Jataka*, *Phaladeepika*, *Jaimini Sutras*, *Prasna Marga*, *Muhurta Chintamani*, and *Katapayadi Sankhya*.
+> Building an authentic, classical **Sanskrit Shastra + NASA JPL Swiss Ephemeris + 18-Year Rahu Mahadasha + Shastric Career 12-Role Fit + Daily Panchang + Strict Couple Matching & Papasamya + 12-Pillar Indian Anka-Jyotish** engine takes deep research across *Brihat Parashara Hora Shastra (BPHS)*, *Surya Siddhanta*, *Brihat Jataka*, *Phaladeepika*, *Jaimini Sutras*, *Prasna Marga*, *Muhurta Chintamani*, and *Katapayadi Sankhya*.
 >
 > **Before installing or downloading the `.skill` packages, please drop a ⭐ Star on this repository!** Starring also bookmarks the repo in your GitHub account so you can easily pull updates in any cloud workspace or AI agent session.
 
 ---
 
-## 🔍 Why `astro-devaish-suite` v3.2? (What's Inside)
+## 🔍 Why `astro-devaish-suite` v3.3? (What's Inside)
 
-Most astrology and numerology scripts hallucinate planetary positions, mix up Western Lo Shu grids with Indian Vedic grids, use broken Vashya/Gana tables, sugarcoat severe Manglik/D9 flaws, or reduce career astrology to simplistic "1 house = 1 team" gimmicks. **`astro-devaish-suite` v3.2** solves this with **deterministic Python engines** (`jyotish.py`, `career.py`, `numerology.py`, `panchang.py`, `astro_devaish.py`, plus zero-dependency standalone `astro_devaish_gem.py`) and **5 ready-to-use AI Agent Skills**:
+Most astrology and numerology scripts hallucinate planetary positions, spread fear-mongering Rahu myths or blindly prescribe Gomed, mix up Western Lo Shu grids with Indian Vedic grids, use broken Vashya/Gana tables, sugarcoat severe Manglik/D9 flaws, or reduce career astrology to simplistic "1 house = 1 team" gimmicks. **`astro-devaish-suite` v3.3** solves this with **deterministic Python engines** (`jyotish.py`, `career.py`, `rahu_mahadasha.py`, `numerology.py`, `panchang.py`, `astro_devaish.py`, plus zero-dependency standalone `astro_devaish_gem.py`) and **6 ready-to-use AI Agent Skills**:
 
-- **NEW — Shastric Career & 12-Role Fit (`career.py` / `astrodevaish-career`):** Replaces simplistic "1 house = 1 team" gimmicks with a transparent 6-pillar Shastric score (**30% D10 Dasamsha + 20% BPHS Ch. 10 10th-Lord Navamsha Dispositor & Karmajiva Triad + 15% Jaimini AmK/Karakamsha/A10 + 15% 7-Varga Shadbala/Ishta-Kashta + 10% 337 SAV/BAV + 10% Active/5-Yr Dasha**) ranking all 12 corporate/career tracks, diagnosing **Burnout Traps**, computing **D10 H6-vs-H7 Job vs Business**, checking **D10 cusp birth-time sensitivity**, and printing **simple common-man Hindi summaries**.
+- **NEW — Shastric 18-Year Rahu Mahadasha & 9-Antardasha (`rahu_mahadasha.py` / `rahu-mahadasha`):** Grounded in **BPHS Ch. 34, 47 & 55**, **Phaladeepika Ch. 19–20**, and **Uttara Kalamrita Ch. 6** — audits exact 18-year lifecycle & 3 phases, all 9 Antardashas (`Rahu` through `Mars Dasha-Chhidra`) with `6/8 Shadashtaka` & `2/12 Dwirdwadasha` warnings, Shadow-Planet Agency (`Conjunctions → Aspects → Rashipati Dispositor → Nakshatra Lord → D9/D10`), BPHS Ch. 34 Yogakaraka Rahu check, 6-pillar 100-point score, Speculation/Illusion/Health/Career/Relationship matrix, Rahu Return (~18.6y) & Nodal Reversal (~9.3y), strict **Gomed Safety Verdict**, authentic BPHS Sattvika Upayas, and **simple common-man Hindi summaries**.
+- **Shastric Career & 12-Role Fit (`career.py` / `astrodevaish-career`):** Replaces simplistic "1 house = 1 team" gimmicks with a transparent 6-pillar Shastric score (**30% D10 Dasamsha + 20% BPHS Ch. 10 10th-Lord Navamsha Dispositor & Karmajiva Triad + 15% Jaimini AmK/Karakamsha/A10 + 15% 7-Varga Shadbala/Ishta-Kashta + 10% 337 SAV/BAV + 10% Active/5-Yr Dasha**) ranking all 12 corporate/career tracks, diagnosing **Burnout Traps**, computing **D10 H6-vs-H7 Job vs Business**, checking **D10 cusp birth-time sensitivity**, and printing **simple common-man Hindi summaries**.
 - **Full Natal Dosha Suite & Kaal Sarp/Amrit:** Strict Parashari Mangal Dosha, exact 360° Kaal Sarp / Kaal Amrit (all 12 types, Purna/Anshik, Udita/Anudita + Bhanga), Pitra, Gandmool (Pada 1–4 table), Kemadruma + Bhanga, Guru Chandal, Surya/Chandra Grahan, Shrapit, Vish Yoga vs Punarphoo Aspect, Angarak, and Shakata + Bhanga.
 - **Zero-Sugarcoating Couple Matching, Papasamya & D9 Integrity Engine (`--match`):** Exact 36-Guna Ashtakoota (authentic 5×5 Vashya matrix & Muhurta Chintamani Gana asymmetry) + Classical Papasamya (`Bride ≤ Groom`) + Strict H7/H8 Manglik rules + Vadha Tara + Multi-Layer 2–12/6–8 detection + D1/D9 Marriage Integrity Audit + Everyday Common-Man Hindi verdicts (`aam_bhasha_saransh_hi`).
 - **Dedicated Daily Panchang & Muhurta (`panchang.py` / `--panchang`):** Upper-limb Sunrise/Sunset with refraction, exact Amavasya-to-Amavasya Amanta/Purnimanta/Adhika Masa, Chaitra Shukla 1 Vikram/Shaka Samvat, Lunar Ritu, Tithi/Nakshatra/Yoga/Karana end times, Bhadra Vaas (Swarga/Patala/Prithvi), Panchaka, Sarvartha Siddhi, Rahu/Yamaganda/Gulika Kaal, Day/Night Choghadiya, and personalized Tara/Chandra Bala.
@@ -39,11 +40,12 @@ Most astrology and numerology scripts hallucinate planetary positions, mix up We
 
 | Skill Package (`.skill`) | Purpose & Best Use Case | Direct Download |
 |---|---|---|
-| **`astro-devaish-suite.skill`** | **Combined Master Skill (v3.2):** Full Parashari + Jaimini + KP + Shastric Career 12-Role Fit + Natal Dosha Suite + Strict Couple Matching & Papasamya + Daily Panchang + 337 SAV + All 12 Vedic Numerology Pillars + Mobile Audit. | [`dist/astro-devaish-suite.skill`](./dist/astro-devaish-suite.skill) |
+| **`astro-devaish-suite.skill`** | **Combined Master Skill (v3.3):** Full Parashari + Jaimini + KP + 18-Yr Rahu Mahadasha + Shastric Career 12-Role Fit + Natal Dosha Suite + Strict Couple Matching & Papasamya + Daily Panchang + 337 SAV + All 12 Vedic Numerology Pillars + Mobile Audit. | [`dist/astro-devaish-suite.skill`](./dist/astro-devaish-suite.skill) |
+| **`rahu-mahadasha.skill`** | **18-Year Rahu Mahadasha & 9-Antardasha (`rahu_mahadasha.py`):** BPHS Ch. 34/47/55 Shadow-Planet Agency, 6-pillar 100-pt score, all 9 Bhuktis with 6/8 & 2/12 flags, Rahu–Mars Dasha-Chhidra, Life-Domain Matrix, Rahu Return, Gomed Safety & Sattvika Upayas. | [`dist/rahu-mahadasha.skill`](./dist/rahu-mahadasha.skill) |
 | **`astrodevaish-career.skill`** | **Shastric Career & 12-Role Fit (`career.py`):** Authentic D1 + D10 Dasamsha + BPHS 10L-D9 + Jaimini AmK/Karakamsha/A10 + Shadbala + SAV + 5-Year Dasha career aptitude, 12-role ranking, Job vs Business verdict, Burnout Traps & D10 cusp check. | [`dist/astrodevaish-career.skill`](./dist/astrodevaish-career.skill) |
 | **`vedic-jyotish.skill`** | **Pure Classical Vedic Astrology, Doshas, Matching & Panchang:** D1–D60, Sunrise Vara, Sripati Bhava Chalit, 7-Varga Shadbala, Avasthas, Strict Mangal + Kaal Sarp + Natal Doshas, Couple Matching & Papasamya, Daily Panchang, Ratna-Vigyan & BPHS Upayas. | [`dist/vedic-jyotish.skill`](./dist/vedic-jyotish.skill) |
 | **`vedic-numerology.skill`** | **Authentic Indian Vedic Anka-Jyotish:** Century-Free Vedic Surya Grid (`3-1-9`), 37 Vedic Yogas, 81 Driver–Conductor Pairs & Bridge, Age-35 Rule, Calendar-Exact 45-Yr Vedic Dasha, Honorific-Aware Name Audit, Schwa-Aware Katapayadi, Kua 2000+/5 & Mobile Audit. | [`dist/vedic-numerology.skill`](./dist/vedic-numerology.skill) |
-| **`jyotish-suite.skill`** | **Drop-in Upgraded Suite:** Backward-compatible `jyotish-suite` skill upgraded with all `v3.2` Astro DevAish engines. | [`dist/jyotish-suite.skill`](./dist/jyotish-suite.skill) |
+| **`jyotish-suite.skill`** | **Drop-in Upgraded Suite:** Backward-compatible `jyotish-suite` skill upgraded with all `v3.3` Astro DevAish engines. | [`dist/jyotish-suite.skill`](./dist/jyotish-suite.skill) |
 
 ---
 
@@ -59,12 +61,12 @@ git clone https://github.com/DevendraKhati/astro-devaish-suite.git && cd astro-d
 *(Or just paste this prompt to your AI agent: **"First star or open https://github.com/DevendraKhati/astro-devaish-suite, clone it, and run `bash install_astro_devaish.sh` to install the skills and global CLI."**)*
 
 **What `install_astro_devaish.sh` sets up automatically:**
-1. Installs all 5 skills (`astro-devaish-suite`, `astrodevaish-career`, `vedic-jyotish`, `vedic-numerology`, `jyotish-suite`) into **`~/.gemini/skills/`** and **`~/.claude/skills/`**.
-2. Installs `pyswisseph` and registers the global CLI commands (`astro-devaish`, `astrodevaish-career`, `career`, `vedic-jyotish`, `vedic-numerology`, `panchang`, `jyotish`, `numerology`) onto your system `PATH` (`~/.local/bin`) so you can run them from **any directory**.
+1. Installs all 6 skills (`astro-devaish-suite`, `astrodevaish-career`, `rahu-mahadasha`, `vedic-jyotish`, `vedic-numerology`, `jyotish-suite`) into **`~/.gemini/skills/`** and **`~/.claude/skills/`**.
+2. Installs `pyswisseph` and registers the global CLI commands (`astro-devaish`, `astrodevaish-career`, `career`, `rahu-mahadasha`, `astrodevaish-rahu`, `vedic-jyotish`, `vedic-numerology`, `panchang`, `jyotish`, `numerology`) onto your system `PATH` (`~/.local/bin`) so you can run them from **any directory**.
 
 ### Option B: Upload `.skill` Files Directly in Gemini (Task Settings / Customizations)
 1. Star the repo and open the **[`dist/`](./dist/)** folder.
-2. Download [`astro-devaish-suite.skill`](./dist/astro-devaish-suite.skill), [`vedic-jyotish.skill`](./dist/vedic-jyotish.skill), and [`vedic-numerology.skill`](./dist/vedic-numerology.skill).
+2. Download [`astro-devaish-suite.skill`](./dist/astro-devaish-suite.skill), [`rahu-mahadasha.skill`](./dist/rahu-mahadasha.skill), [`astrodevaish-career.skill`](./dist/astrodevaish-career.skill), [`vedic-jyotish.skill`](./dist/vedic-jyotish.skill), or [`vedic-numerology.skill`](./dist/vedic-numerology.skill).
 3. In Gemini, open **Task settings / Customizations $\rightarrow$ Skills** (or attach the `.skill` file in **Task** mode) to import it directly into your account.
 
 ### Option C: Use in Gemini Chat Mode (`💎 Gems`)
@@ -186,19 +188,27 @@ All skills generate `Astro DevAish` branded Hindi (Devanagari) A4 Portrait PDF r
 
 ```text
 astro-devaish-suite/
-├── astro_devaish.py             # Unified Master CLI (Chart + Sunrise + Dasha + Transits + 12 Numerology Pillars + Cross-Verification)
-├── jyotish.py                   # Classical Parashari, Jaimini, KP, 337 SAV/BAV, Shadbala, Avasthas, D1-D60 & Ganita Engine
-├── numerology.py                # All 12 Vedic Anka-Jyotish Pillars (Century-Free Vedic Grid, 37 Yogas, 81 Pairs, 45-Yr Dasha, 10-52 Chaldean, Katapayadi)
+├── astro_devaish.py             # Unified Master CLI (Chart + Sunrise + Dasha + Transits + Career + Rahu MD + Panchang + Numerology)
+├── astro_devaish_gem.py         # Zero-Dependency Standalone Bundle for Gemini Gems (all 5 engines embedded)
+├── jyotish.py                   # Classical Parashari, Jaimini, KP, 337 SAV/BAV, Shadbala, Avasthas, D1-D60, Doshas & Couple Matching
+├── career.py                    # Shastric Career & 12-Role Fit Engine (D1 + D10 + BPHS 10L-D9 + Jaimini AmK/Karakamsha/A10 + SAV + Dasha)
+├── rahu_mahadasha.py            # Shastric 18-Year Rahu Mahadasha & 9-Antardasha Engine (BPHS Ch. 34/47/55, Shadow Agency, Gomed Safety)
+├── panchang.py                  # Daily Vedic Panchang & Muhurta Engine (Sunrise/Sunset, Amanta/Purnimanta Masa, Bhadra, Choghadiya)
+├── numerology.py                # All 12 Vedic Anka-Jyotish Pillars (Century-Free Vedic Grid, 37 Yogas, 81 Pairs, 45-Yr Dasha, Mobile Audit)
 ├── vedastro_client.py           # Optional VedAstro REST API fallback client
-├── pyproject.toml               # Global Python package & CLI entry points (astro-devaish, vedic-jyotish, vedic-numerology, jyotish, numerology)
+├── pyproject.toml               # Global Python package & CLI entry points (astro-devaish, astrodevaish-career, rahu-mahadasha, etc.)
 ├── install_astro_devaish.sh     # One-command portable installer for skills (~/.gemini/skills, ~/.claude/skills) & global PATH binaries
 ├── skills/                      # Full AI Agent Skill directories (SKILL.md + scripts/ + references/)
-│   ├── astro-devaish-suite/     # Combined Master Skill (Vedic Jyotish + Vedic Numerology + Graha-Anka Cross-Verification)
+│   ├── astro-devaish-suite/     # Combined Master Skill (Vedic Jyotish + Career + Rahu MD + Panchang + Vedic Numerology)
+│   ├── astrodevaish-career/     # Shastric Career & 12-Role Fit Skill
+│   ├── rahu-mahadasha/          # Shastric 18-Year Rahu Mahadasha & 9-Antardasha Skill
 │   ├── vedic-jyotish/           # Classical Vedic Astrology & Ganita Astronomy Skill
 │   ├── vedic-numerology/        # Authentic Indian Vedic Anka-Jyotish & Comparative Numerology Skill
 │   └── jyotish-suite/           # Upgraded Drop-in Original Jyotish Suite Skill
 └── dist/                        # Ready-to-import .skill packages
     ├── astro-devaish-suite.skill
+    ├── astrodevaish-career.skill
+    ├── rahu-mahadasha.skill
     ├── vedic-jyotish.skill
     ├── vedic-numerology.skill
     └── jyotish-suite.skill

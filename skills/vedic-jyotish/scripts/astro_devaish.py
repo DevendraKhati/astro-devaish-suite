@@ -13,6 +13,7 @@ import jyotish
 import numerology
 import panchang
 import career
+import rahu_mahadasha
 
 
 def run_master(person, at_date=None, transit_years=4, gender="male", mobile=None):
@@ -49,6 +50,7 @@ def run_master(person, at_date=None, transit_years=4, gender="male", mobile=None
     )
 
     career_profile = career.compute_career_profile(person, at_date=at_date, include_numerology=True)
+    rahu_md_profile = rahu_mahadasha.compute_rahu_mahadasha(person, at_date=at_date, include_numerology=True)
 
     return {
         "brand": "Astro DevAish",
@@ -60,14 +62,16 @@ def run_master(person, at_date=None, transit_years=4, gender="male", mobile=None
         "vedic_anka_jyotish": num_data,
         "daily_panchang": daily_panchang,
         "shastric_career_profile": career_profile,
+        "rahu_mahadasha_profile": rahu_md_profile,
     }
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Astro DevAish Unified Master CLI (Vedic Jyotish + Vedic Numerology + Daily Panchang + Couple Matching + Shastric Career 12-Role Fit)")
+    ap = argparse.ArgumentParser(description="Astro DevAish Unified Master CLI (Vedic Jyotish + Vedic Numerology + Daily Panchang + Couple Matching + Shastric Career 12-Role Fit + Rahu Mahadasha)")
     ap.add_argument("--input", help="Path to person.json (optional if --dob is passed)")
     ap.add_argument("--panchang", action="store_true", help="Compute standalone Daily Panchang for --at date and --lat/--lon")
     ap.add_argument("--career", action="store_true", help="Compute standalone Shastric Career & 12-Role Fit Profile (D1+D10+AmK+10L-D9+Shadbala+SAV+Dasha)")
+    ap.add_argument("--rahu-mahadasha", action="store_true", help="Compute standalone 18-Year Shastric Rahu Mahadasha & 9-Antardasha Profile (BPHS Ch. 34/47/55)")
     ap.add_argument("--match", action="store_true", help="Run full Couple Matching & Dosha Parihara Engine (--bride & --groom JSON paths)")
     ap.add_argument("--bride", help="Path to bride person.json (for --match)")
     ap.add_argument("--groom", help="Path to groom person.json (for --match)")
@@ -82,7 +86,7 @@ def main():
     ap.add_argument("--mobile", default=None, help="Optional 10-digit mobile number for Vedic Mobile Numerology Audit")
     ap.add_argument("--janma-rashi", default=None, help="Optional Birth Moon Sign for --panchang Chandra Bala")
     ap.add_argument("--janma-nakshatra", default=None, help="Optional Birth Nakshatra for --panchang Tara Bala")
-    ap.add_argument("--at", default=datetime.now().date().isoformat(), help="Target date YYYY-MM-DD for active Dasha/Transits/Panchang/Career")
+    ap.add_argument("--at", default=datetime.now().date().isoformat(), help="Target date YYYY-MM-DD for active Dasha/Transits/Panchang/Career/Rahu")
     ap.add_argument("--years", type=float, default=4.0, help="Transit forecast years")
     ap.add_argument("--out", default=None, help="Optional output JSON file path")
     a = ap.parse_args()
@@ -122,6 +126,21 @@ def main():
             ap.error("--career requires --input person.json or --dob YYYY-MM-DD")
             return
         res = career.compute_career_profile(person, at_date=a.at, include_numerology=True)
+    elif a.rahu_mahadasha:
+        if a.input:
+            with open(a.input) as f:
+                person = json.load(f)
+        elif a.dob:
+            person = {
+                "name": a.name, "dob": a.dob, "tob": a.tob,
+                "lat": a.lat, "lon": a.lon, "tz": a.tz,
+                "place": a.place, "gender": a.gender,
+                "birth_time_accuracy": "exact",
+            }
+        else:
+            ap.error("--rahu-mahadasha requires --input person.json or --dob YYYY-MM-DD")
+            return
+        res = rahu_mahadasha.compute_rahu_mahadasha(person, at_date=a.at, include_numerology=True)
     elif a.input:
         with open(a.input) as f:
             person = json.load(f)
@@ -141,7 +160,7 @@ def main():
         }
         res = run_master(person, at_date=a.at, transit_years=a.years, gender=a.gender, mobile=a.mobile)
     else:
-        ap.error("Provide --match, --panchang, --career, --input person.json, or --dob YYYY-MM-DD")
+        ap.error("Provide --match, --panchang, --career, --rahu-mahadasha, --input person.json, or --dob YYYY-MM-DD")
         return
 
     formatted = json.dumps(res, indent=2, default=str, ensure_ascii=False)

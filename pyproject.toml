@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "astro-devaish-suite"
-version = "3.2.0"
-description = "Astro DevAish Classical Vedic Jyotish (Parashari, Jaimini, KP, Doshas, Couple Matching & Parihara, Daily Panchang, Shastric Career & 12-Role Fit) & Vedic Anka-Jyotish Suite"
+version = "3.3.0"
+description = "Astro DevAish Classical Vedic Jyotish (Parashari, Jaimini, KP, Doshas, Couple Matching & Parihara, Daily Panchang, Shastric Career & 12-Role Fit, 18-Year Rahu Mahadasha) & Vedic Anka-Jyotish Suite"
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = [
@@ -13,7 +13,7 @@ dependencies = [
 ]
 
 [tool.setuptools]
-py-modules = ["jyotish", "numerology", "panchang", "career", "vedastro_client", "astro_devaish"]
+py-modules = ["jyotish", "numerology", "panchang", "career", "rahu_mahadasha", "vedastro_client", "astro_devaish"]
 
 [project.scripts]
 jyotish = "jyotish:cli_main"
@@ -24,5 +24,7 @@ panchang = "panchang:cli_main"
 vedic-panchang = "panchang:cli_main"
 career = "career:cli_main"
 astrodevaish-career = "career:cli_main"
+rahu-mahadasha = "rahu_mahadasha:cli_main"
+astrodevaish-rahu = "rahu_mahadasha:cli_main"
 astro-devaish = "astro_devaish:main"
 astro-devaish-suite = "astro_devaish:main"
